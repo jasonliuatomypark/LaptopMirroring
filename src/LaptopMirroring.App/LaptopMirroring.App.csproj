@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.22621.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.18362.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <!-- 只用 WinForms 的 NotifyIcon（可動態更換圖示、氣泡通知），見 ADR 0002 -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- E3.1：預設 x64；發佈 ARM64 原生版用 -r win-arm64（PlatformTarget 由 RID 推得） -->
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RootNamespace>LaptopMirroring.App</RootNamespace>
+    <AssemblyName>LaptopMirroring</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- WPF 以 app.manifest 宣告 PerMonitorV2 才是正確做法；WFAC010 是 WinForms 專用建議 -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 避免 WPF 與 WinForms 型別名稱衝突 -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LaptopMirroring.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Designer D2 素材（design/assets），以 WPF Resource 內嵌 -->
+    <Resource Include="Assets\**\*.ico;Assets\**\*.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LaptopMirroring.Core\LaptopMirroring.Core.csproj" />
+  </ItemGroup>
+
+</Project>

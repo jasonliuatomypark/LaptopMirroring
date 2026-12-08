@@ -1,0 +1,176 @@
+<!--
+  讀稿機鏡像 — 主視窗版面範例（D2，Designer）
+  - 畫的是 W1「就緒」狀態，切換其他狀態只需換下列標註 ★ 的地方（見 design/mockups/hifi-main.html）。
+  - 這是設計交付用的版面範例，不含 ViewModel 綁定；Engineer 可整段複製後改成 Binding。
+  - 已在 WPF-UI 4.3.0 + .NET 8 編譯並實際執行驗證（截圖：design/mockups/png/wpf-W1-*.png）。
+  - 注意：FluentWindow 預設樣式有 MinWidth=460，必須寫 MinWidth="0" 才能維持 380 寬。
+-->
+<ui:FluentWindow x:Class="LaptopMirroring.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="讀稿機鏡像"
+                 Width="380" Height="600"
+                 MinWidth="0" MinHeight="0"
+                 ResizeMode="CanMinimize"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round"
+                 Language="zh-TW">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />   <!-- 標題列 32 -->
+            <RowDefinition Height="*" />      <!-- 內容 -->
+            <RowDefinition Height="48" />     <!-- 頁尾 -->
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="讀稿機鏡像" ShowMaximize="False" CanMaximize="False">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="pack://application:,,,/Assets/AppIcon-32.png" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <!-- 內容：上半部（可隨狀態卡長高）＋下半部（主按鈕固定位置） -->
+        <Grid Grid.Row="1" Margin="24,8,24,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0">
+                <!-- ★ 狀態卡：Style 換成 StatusCardWarningStyle / StatusCardMirroringStyle / StatusCardErrorStyle -->
+                <Border Style="{StaticResource StatusCardStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <!-- ★ 圖示：Warning24/CheckmarkCircle24/ErrorCircle24（Filled=True），
+                               Foreground 換成 SystemFillColorCautionBrush / SuccessBrush / CriticalBrush -->
+                        <ui:SymbolIcon Grid.Column="0" Symbol="Record24" FontSize="24"
+                                       VerticalAlignment="Top" Margin="0,2,0,0"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Style="{StaticResource StatusTitleStyle}" Text="準備就緒" />
+                            <TextBlock Style="{StaticResource StatusBodyStyle}"
+                                       Text="按「開始鏡像」，畫面會左右翻轉後送到顯示器 2。" />
+                            <!-- ★ W2/W4 才顯示的按鈕列 -->
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0" Visibility="Collapsed">
+                                <ui:Button Content="重試" Height="32" Margin="0,0,8,0"
+                                           Icon="{ui:SymbolIcon ArrowClockwise20}" />
+                                <ui:Button Content="詳細資訊" Height="32" Icon="{ui:SymbolIcon Info20}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- 螢幕配置示意（高 84） -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Height="84" Margin="0,16,0,0">
+                    <StackPanel VerticalAlignment="Center">
+                        <Border Style="{StaticResource MonitorBoxStyle}" Width="104" Height="62">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="1" FontSize="16" FontWeight="SemiBold" Margin="0,0,6,0"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Text="筆電" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Width="28" Height="3" CornerRadius="2" Margin="0,4,0,0"
+                                Background="{DynamicResource ControlStrokeColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel VerticalAlignment="Center" Margin="12,0">
+                        <Border Width="32" Height="32" CornerRadius="16" BorderThickness="1"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                            <ui:SymbolIcon Symbol="FlipHorizontal20" FontSize="16"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        </Border>
+                        <TextBlock Text="翻轉" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel VerticalAlignment="Center">
+                        <Grid Width="88" Height="54">
+                            <Border Style="{StaticResource MonitorBoxStyle}" BorderThickness="0" />
+                            <!-- ★ 輸出端描邊：OutputOutlineLiveStyle（鏡像中）/ OutputOutlineOffStyle（未連接、中斷） -->
+                            <Rectangle Style="{StaticResource OutputOutlineStyle}" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock Text="2" FontSize="16" FontWeight="SemiBold" Margin="0,0,6,0"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <!-- 正常文字，不用鏡像字（翻轉概念由中間圓鈕表達） -->
+                                <TextBlock Text="讀稿機" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                        <Border Width="28" Height="3" CornerRadius="2" Margin="0,4,0,0"
+                                Background="{DynamicResource ControlStrokeColorSecondaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 來源螢幕 -->
+                <StackPanel Margin="0,16,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource FieldLabelStyle}" Text="來源螢幕（要鏡像的畫面）" />
+                        <!-- ★ 鏡像中顯示：鎖定提示 -->
+                        <StackPanel Orientation="Horizontal" Margin="6,0,0,4" Visibility="Collapsed">
+                            <ui:SymbolIcon Symbol="LockClosed16" FontSize="12" Margin="0,0,3,0"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                            <TextBlock Text="停止後才能更改" Style="{StaticResource HintTextStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <ComboBox SelectedIndex="0">
+                        <ComboBoxItem Content="顯示器 1 · 內建螢幕 · 1920×1080" />
+                    </ComboBox>
+                </StackPanel>
+
+                <!-- 輸出螢幕 -->
+                <StackPanel Margin="0,12,0,0">
+                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="輸出螢幕（讀稿機）" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" SelectedIndex="0">
+                            <ComboBoxItem Content="顯示器 2 · ELO 15&quot; · 1280×720" />
+                        </ComboBox>
+                        <ui:Button Grid.Column="2" Content="識別" Icon="{ui:SymbolIcon ScreenSearch20}"
+                                   VerticalAlignment="Stretch" />
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 主按鈕＋快捷鍵提示（位置固定） -->
+            <StackPanel Grid.Row="1">
+                <!-- ★ 鏡像中：Style=MainStopButtonStyle、Content=停止鏡像、Icon=Stop24（Filled）；未接讀稿機：IsEnabled=False -->
+                <ui:Button Style="{StaticResource MainActionButtonStyle}" Content="開始鏡像" IsDefault="True"
+                           Icon="{ui:SymbolIcon Play24, Filled=True}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,16">
+                    <TextBlock Style="{StaticResource HintTextStyle}" Text="快捷鍵 " />
+                    <Border Style="{StaticResource KeycapStyle}"><TextBlock Style="{StaticResource KeycapTextStyle}" Text="Ctrl" /></Border>
+                    <TextBlock Style="{StaticResource HintTextStyle}" Text="+" />
+                    <Border Style="{StaticResource KeycapStyle}"><TextBlock Style="{StaticResource KeycapTextStyle}" Text="Alt" /></Border>
+                    <TextBlock Style="{StaticResource HintTextStyle}" Text="+" />
+                    <Border Style="{StaticResource KeycapStyle}"><TextBlock Style="{StaticResource KeycapTextStyle}" Text="Shift" /></Border>
+                    <TextBlock Style="{StaticResource HintTextStyle}" Text="+" />
+                    <Border Style="{StaticResource KeycapStyle}"><TextBlock Style="{StaticResource KeycapTextStyle}" Text="M" /></Border>
+                    <TextBlock Style="{StaticResource HintTextStyle}" Text=" 隨時開始／停止" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <!-- 頁尾 -->
+        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+            <Grid Margin="12,0">
+                <ui:Button HorizontalAlignment="Left" Appearance="Transparent" BorderThickness="0" Content="翻轉：水平"
+                           Icon="{ui:SymbolIcon FlipHorizontal20}" />
+                <ui:Button HorizontalAlignment="Right" Appearance="Transparent" BorderThickness="0" Content="設定"
+                           Icon="{ui:SymbolIcon Settings20}" />
+            </Grid>
+        </Border>
+    </Grid>
+</ui:FluentWindow>

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>讀稿機鏡像 — 主視窗高擬真稿 v1.0（D2）</title>
+<!--
+  用法：
+  - 直接開啟：顯示 W1–W4 × 淺色/深色 全部 8 張，以及標註。
+  - 單張（截圖用）：hifi-main.html?state=W1&theme=dark   → 只畫一個 380×600 的視窗，無背景。
+  色碼取自 design/tokens.md（= WPF-UI 4.3.0 主題參考值），強調色以 Windows 預設藍示意。
+-->
+<style>
+  .light{
+    --bg:#F3F3F3; --mica:linear-gradient(160deg,#EEF1F6 0%,#F3F3F3 45%,#F5F1EF 100%);
+    --text1:#1B1B1B; --text2:#5F5F5F; --text3:#8A8A8A; --textDis:rgba(0,0,0,.36);
+    --card:rgba(255,255,255,.70); --cardStroke:rgba(0,0,0,.06);
+    --ctrl:rgba(255,255,255,.70); --ctrlStroke:rgba(0,0,0,.06); --ctrlStroke2:rgba(0,0,0,.16); --ctrlDis:rgba(249,249,249,.30);
+    --divider:rgba(0,0,0,.08);
+    --accent:#005FB8; --onAccent:#FFFFFF; --accentText:#003E92;
+    --ok:#0F7B0F; --okBg:#DFF6DD; --warn:#9D5D00; --warnBg:#FFF4CE; --err:#C42B1C; --errBg:#FDE7E9;
+    --shadow:0 8px 32px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.08);
+  }
+  .dark{
+    --bg:#202020; --mica:linear-gradient(160deg,#1E2129 0%,#202020 45%,#231F1F 100%);
+    --text1:#FFFFFF; --text2:#CFCFCF; --text3:#9A9A9A; --textDis:rgba(255,255,255,.36);
+    --card:rgba(255,255,255,.05); --cardStroke:rgba(0,0,0,.10);
+    --ctrl:rgba(255,255,255,.06); --ctrlStroke:rgba(255,255,255,.07); --ctrlStroke2:rgba(255,255,255,.14); --ctrlDis:rgba(255,255,255,.04);
+    --divider:rgba(255,255,255,.08);
+    --accent:#60CDFF; --onAccent:#000000; --accentText:#99EBFF;
+    --ok:#6CCB5F; --okBg:#393D1B; --warn:#FCE100; --warnBg:#433519; --err:#FF99A4; --errBg:#442726;
+    --shadow:0 8px 32px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI Variable Text","Segoe UI","Microsoft JhengHei UI",sans-serif;-webkit-font-smoothing:antialiased}
+  body.gallery{background:#d9dce1;padding:32px 40px 64px;color:#1b1b1b}
+  body.single{background:transparent}
+  h1{font-size:24px;margin:0 0 4px;font-weight:600}
+  .lead{margin:0 0 24px;color:#444;font-size:14px}
+  h2{font-size:16px;font-weight:600;margin:36px 0 14px}
+  .grid{display:flex;flex-wrap:wrap;gap:36px}
+  .cell{display:flex;flex-direction:column;gap:10px}
+  .cap{font-size:13px;font-weight:600;color:#333}
+  .cap span{font-weight:400;color:#666;margin-left:6px}
+  .darkband{background:#2a2c31;border-radius:12px;padding:28px 28px 32px}
+  .darkband .cap{color:#eee}.darkband .cap span{color:#aaa}
+
+  /* ===== 視窗 ===== */
+  .win{width:380px;height:600px;border-radius:8px;overflow:hidden;position:relative;background:var(--mica);box-shadow:var(--shadow);color:var(--text1);display:flex;flex-direction:column;font-size:14px;line-height:20px}
+  .single .win{box-shadow:none;border-radius:0}
+  .tb{height:32px;display:flex;align-items:center;padding-left:12px;font-size:12px;color:var(--text1);flex:0 0 32px}
+  .tb .appic{width:16px;height:16px;margin-right:10px}
+  .tb .caps{margin-left:auto;display:flex;height:32px}
+  .tb .caps i{width:46px;display:flex;align-items:center;justify-content:center;color:var(--text1)}
+  .content{flex:1;padding:8px 24px 0;display:flex;flex-direction:column}
+
+  /* 狀態卡 */
+  .status{border-radius:8px;border:1px solid var(--cardStroke);padding:16px;display:flex;gap:12px;min-height:88px;background:var(--card)}
+  .status .ic{flex:0 0 24px;height:24px;margin-top:2px}
+  .status h3{margin:0;font-size:20px;line-height:28px;font-weight:600;font-family:"Segoe UI Variable Display","Segoe UI","Microsoft JhengHei UI",sans-serif}
+  .status p{margin:2px 0 0;color:var(--text2)}
+  .status .acts{display:flex;gap:8px;margin-top:12px}
+  .s-ok{background:var(--okBg)}.s-ok .ic{color:var(--ok)}
+  .s-warn{background:var(--warnBg)}.s-warn .ic{color:var(--warn)}
+  .s-err{background:var(--errBg)}.s-err .ic{color:var(--err)}
+  .s-idle .ic{color:var(--text2)}
+
+  /* 示意圖 */
+  .diagram{height:84px;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:12px}
+  .mon{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .mon .scr{border-radius:6px;background:var(--card);border:1.5px solid var(--ctrlStroke2);display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--text2)}
+  .mon .scr b{font-size:16px;color:var(--text1);font-weight:600}
+  .mon.src .scr{width:104px;height:62px}
+  .mon.out .scr{width:88px;height:54px;border:1.5px dashed var(--accentText)}
+  .mon.out.live .scr{border:2px solid var(--ok)}
+  .mon.out.off .scr{border:1.5px dashed var(--textDis);color:var(--textDis)}
+  .mon.out.off .scr b{color:var(--textDis)}
+  .mon .stand{width:28px;height:3px;border-radius:2px;background:var(--ctrlStroke2)}
+  .mirror{display:inline-block;transform:scaleX(-1)}
+  .link{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--accentText);line-height:14px}
+  .link .pill{width:32px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:var(--ctrl);border:1px solid var(--ctrlStroke)}
+  .link.live{color:var(--ok)} .link.off{color:var(--textDis)} .link.err{color:var(--err)}
+
+  /* 欄位 */
+  .field{margin-top:12px}
+  .field:first-of-type{margin-top:16px}
+  .field label{display:flex;align-items:center;gap:6px;font-size:14px;margin-bottom:4px;color:var(--text1)}
+  .field label .lk{font-size:12px;color:var(--text3);display:inline-flex;align-items:center;gap:3px}
+  .row{display:flex;gap:8px}
+  .combo{flex:1;height:34px;border-radius:4px;background:var(--ctrl);border:1px solid var(--ctrlStroke);border-bottom-color:var(--ctrlStroke2);display:flex;align-items:center;padding:0 10px 0 11px;font-size:14px;white-space:nowrap;overflow:hidden}
+  .combo .t{flex:1;overflow:hidden;text-overflow:ellipsis}
+  .combo .t small{color:var(--text2);font-size:14px}
+  .combo .chev{width:12px;height:12px;color:var(--text2);margin-left:8px}
+  .combo.dis{background:var(--ctrlDis);color:var(--textDis);border-bottom-color:var(--ctrlStroke)}
+  .combo.dis .t small,.combo.dis .chev{color:var(--textDis)}
+  .btn{height:34px;border-radius:4px;background:var(--ctrl);border:1px solid var(--ctrlStroke);border-bottom-color:var(--ctrlStroke2);display:inline-flex;align-items:center;gap:6px;padding:0 12px;font-size:14px;white-space:nowrap;color:var(--text1)}
+  .btn svg{width:16px;height:16px}
+  .btn.sm{height:32px;padding:0 11px}
+  .btn.dis{color:var(--textDis);background:var(--ctrlDis);border-bottom-color:var(--ctrlStroke)}
+
+  .btn.pri{background:var(--accent);color:var(--onAccent);border-color:rgba(255,255,255,.08);box-shadow:inset 0 -1px 0 rgba(0,0,0,.25)}
+  .status .sub{margin-top:8px;font-size:12px;line-height:16px;color:var(--text3)}
+  /* ===== 對話框（D4） ===== */
+  .dlg{width:460px;border-radius:8px;overflow:hidden;box-shadow:var(--shadow);background:var(--bg);color:var(--text1);font-size:14px;line-height:20px}
+  .dlg .dbody{padding:20px 24px 20px}
+  .dlg h4{margin:0 0 8px;font:600 20px/28px "Segoe UI Variable Display","Segoe UI","Microsoft JhengHei UI",sans-serif}
+  .dlg .lead{margin:0 0 16px;color:var(--text2)}
+  .dlg .optA{border:1.5px solid var(--accentText);border-radius:8px;padding:14px 16px;background:var(--card)}
+  .dlg .optA .hd{display:flex;align-items:center;gap:8px;font-weight:600}
+  .dlg .badge{font-size:11px;line-height:16px;font-weight:600;padding:0 6px;border-radius:8px;background:var(--accent);color:var(--onAccent)}
+  .dlg .optA p{margin:4px 0 0;color:var(--text2)}
+  .dlg .optB{margin-top:16px}
+  .dlg .optB .hd{font-weight:600;font-size:14px}
+  .dlg .optB ol{margin:4px 0 0;padding-left:20px;color:var(--text2)}
+  .dlg .optB li{margin:2px 0}
+  .dlg .optA.na{border-color:var(--ctrlStroke2);opacity:.75}
+  .dlg .na-note{margin-top:8px;font-size:12px;line-height:16px;color:var(--warn)}
+  .dlg .dfoot{padding:20px 24px;background:var(--card);border-top:1px solid var(--divider);display:flex;gap:8px}
+  .dlg .dfoot span{height:32px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:14px;border:1px solid var(--ctrlStroke);background:var(--ctrl)}
+  .dlg .dfoot .p{flex:2;background:var(--accent);color:var(--onAccent)}
+  .dlg .dfoot .c{flex:1}
+  .k{font-weight:600;color:var(--text1)}
+
+  /* 主按鈕 */
+  .top{flex:1;min-height:0;overflow:hidden}
+  .bottom{flex:0 0 auto}
+  .primary{height:56px;border-radius:8px;background:var(--accent);color:var(--onAccent);display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:600;letter-spacing:.5px;border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 -1px 0 rgba(0,0,0,.25)}
+  .primary svg{width:20px;height:20px}
+  .primary.dis{background:var(--ctrlDis);color:var(--textDis);box-shadow:none;border:1px solid var(--ctrlStroke)}
+  .primary.stop{background:var(--ctrl);color:var(--err);border:2px solid var(--err);box-shadow:none}
+  .hint{margin:8px 0 16px;text-align:center;font-size:12px;line-height:16px;color:var(--text3);display:flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap}
+  kbd{font:600 11px/16px "Segoe UI",sans-serif;padding:0 5px;border-radius:4px;background:var(--ctrl);border:1px solid var(--ctrlStroke);border-bottom:2px solid var(--ctrlStroke2);color:var(--text2)}
+  .hint .plus{opacity:.7}
+
+  /* 頁尾 */
+  .footer{height:48px;flex:0 0 48px;border-top:1px solid var(--divider);display:flex;align-items:center;justify-content:space-between;padding:0 12px}
+  .ghost{height:32px;padding:0 10px;border-radius:4px;display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--text1)}
+  .ghost svg{width:16px;height:16px}
+  .ghost .chev{width:10px;height:10px;color:var(--text2)}
+
+  /* 標註 */
+  .notes{max-width:900px;font-size:13px;color:#333;line-height:1.7;padding-left:18px}
+  .notes code{background:#fff;padding:0 4px;border-radius:3px;font-size:12px}
+  table.spec{border-collapse:collapse;font-size:13px;background:#fff;border-radius:8px;overflow:hidden}
+  table.spec td,table.spec th{padding:6px 12px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+  table.spec th{background:#f4f4f4;font-weight:600}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+/* ---------- 圖示（Fluent System Icons 近似，實作請用 tokens.md §5 的 SymbolRegular/SymbolFilled） ---------- */
+const I = {
+  record:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.03 3.66c.86-1.5 3.08-1.5 3.94 0l8.2 14.3c.84 1.48-.23 3.29-1.97 3.29H3.8c-1.74 0-2.81-1.81-1.97-3.29l8.2-14.3ZM12 8a1 1 0 0 0-1 1v5a1 1 0 1 0 2 0V9a1 1 0 0 0-1-1Zm0 10.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z"/></svg>',
+  ok:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm3.22 6.97-4.47 4.47-1.97-1.97a.75.75 0 0 0-1.06 1.06l2.5 2.5c.3.3.77.3 1.06 0l5-5a.75.75 0 1 0-1.06-1.06Z"/></svg>',
+  err:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm3.45 6.55a.75.75 0 0 0-1.06 0L12 10.94 9.61 8.55a.75.75 0 0 0-1.06 1.06L10.94 12l-2.39 2.39a.75.75 0 1 0 1.06 1.06L12 13.06l2.39 2.39a.75.75 0 1 0 1.06-1.06L13.06 12l2.39-2.39a.75.75 0 0 0 0-1.06Z"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.27c0-1.33 1.45-2.17 2.6-1.5l12.17 6.73a1.72 1.72 0 0 1 0 3l-12.17 6.73A1.72 1.72 0 0 1 5 18.73V5.27Z"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>',
+  flip:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M8 4.5v11L2.5 15.5Z" fill="currentColor"/><path d="M12 4.5v11h5.5Z"/><path d="M10 2.5v15" stroke-dasharray="1.6 1.6"/></svg>',
+  search:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="16" height="11" rx="1.5"/><path d="M7 17h6"/><circle cx="9.5" cy="8.3" r="2.4"/><path d="m11.3 10.1 2 2" stroke-linecap="round"/></svg>',
+  gear:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="10" cy="10" r="2.5"/><path d="M8.6 2.6h2.8l.4 2 1.4.8 1.9-.7 1.4 2.4-1.5 1.4v1.6l1.5 1.4-1.4 2.4-1.9-.7-1.4.8-.4 2H8.6l-.4-2-1.4-.8-1.9.7-1.4-2.4 1.5-1.4V9.3L3.5 7.9l1.4-2.4 1.9.7 1.4-.8Z" stroke-linejoin="round"/></svg>',
+  chev:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg>',
+  lock:'<svg viewBox="0 0 16 16" fill="currentColor" width="12" height="12"><path d="M8 1.5a3 3 0 0 0-3 3V6h-.5A1.5 1.5 0 0 0 3 7.5v5A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 11.5 6H11V4.5a3 3 0 0 0-3-3Zm2 4.5H6V4.5a2 2 0 1 1 4 0V6Z"/></svg>',
+  desktop:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="16" height="11" rx="1.5"/><path d="M7 17h6M10 14v3"/></svg>',
+  retry:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M16 10a6 6 0 1 1-1.76-4.24"/><path d="M15.5 2.5v3.5H12"/></svg>',
+  info:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5" stroke-linecap="round"/><circle cx="10" cy="6.5" r=".6" fill="currentColor"/></svg>',
+  minus:'<svg viewBox="0 0 10 10" width="10" height="10" stroke="currentColor"><path d="M0 5h10"/></svg>',
+  close:'<svg viewBox="0 0 10 10" width="10" height="10" stroke="currentColor"><path d="M0 0l10 10M10 0 0 10"/></svg>',
+};
+const APPICON = '<svg class="appic" viewBox="0 0 16 16"><defs><linearGradient id="ag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B88D8"/><stop offset="1" stop-color="#0F4C8A"/></linearGradient></defs><rect x="0.5" y="0.5" width="15" height="15" rx="3.5" fill="url(#ag)"/><path d="M7.2 4.5v7L3.4 8Z" fill="#fff"/><path d="M9.3 5.4v5.2L12.2 8Z" fill="none" stroke="#fff" stroke-width="0.9"/></svg>';
+
+const HK = '<kbd>Ctrl</kbd><span class="plus">+</span><kbd>Alt</kbd><span class="plus">+</span><kbd>Shift</kbd><span class="plus">+</span><kbd>M</kbd>';
+
+const STATES = {
+  W1:{cls:'s-idle',icon:I.record,title:'準備就緒',desc:'按「開始鏡像」，畫面會左右翻轉後送到顯示器 2。',acts:'',out:'',link:'',linkText:'翻轉',
+      dis:false,lock:false,primary:'start',src:'顯示器 1',srcD:'內建螢幕 · 1920×1080',dst:'顯示器 2',dstD:'ELO 15" · 1280×720'},
+  W2:{cls:'s-warn',icon:I.warn,title:'未偵測到讀稿機螢幕',desc:'請接上讀稿機螢幕，並按 Win + P 選擇「延伸」。',acts:'<span class="btn sm">'+I.desktop+'開啟顯示設定</span>',out:'off',link:'off',linkText:'未連接',
+      dis:true,lock:false,primary:'dis',src:'顯示器 1',srcD:'內建螢幕 · 1920×1080',dst:'沒有可用的螢幕',dstD:''},
+  W3:{cls:'s-ok',icon:I.ok,title:'鏡像中',desc:'水平翻轉 → 顯示器 2<br>滑鼠已限制在筆電螢幕',acts:'',out:'live',link:'live',linkText:'翻轉中',
+      dis:true,lock:true,primary:'stop',src:'顯示器 1',srcD:'內建螢幕 · 1920×1080',dst:'顯示器 2',dstD:'ELO 15" · 1280×720'},
+  W4:{cls:'s-err',icon:I.err,title:'讀稿機螢幕已中斷連線',desc:'鏡像已自動停止。請檢查線材，接回後按「開始鏡像」。',acts:'<span class="btn sm">'+I.retry+'重試</span><span class="btn sm">'+I.info+'詳細資訊</span>',out:'off',link:'err',linkText:'已中斷',
+      dis:false,lock:false,primary:'start',src:'顯示器 1',srcD:'內建螢幕 · 1920×1080',dst:'顯示器 2',dstD:'ELO 15" · 1280×720'},
+};
+// ===== D4：E3.2 新狀態（提案） =====
+const STATES2 = {
+  W2b:{cls:'s-warn',icon:I.warn,title:'讀稿機是「同步顯示」',desc:'兩個螢幕顯示同一個畫面，無法只翻轉讀稿機。',
+      acts:'<span class="btn sm pri">'+I.desktop+'切換成延伸</span><span class="btn sm">'+I.desktop+'開啟顯示設定</span>',
+      out:'off',link:'off',linkText:'同步中',outHtml:'<b>=</b>同步顯示',
+      dis:true,lock:false,primary:'dis',src:'顯示器 1',srcD:'內建螢幕 · 1920×1080',dst:'沒有可用的螢幕',dstD:'',idDis:true,
+      hint:'也可以按 Win + P 選「延伸」（螢幕會黑一下）'},
+  W3b:{cls:'s-warn',icon:I.warn,title:'讀稿機上看不到投影片',desc:'PowerPoint 把投影片放映到讀稿機，但讀稿機現在顯示的是筆電畫面。',
+      acts:'<span class="btn sm pri">'+I.flip.replace('<svg','<svg width="16" height="16"')+'翻轉讀稿機上的投影片</span><span class="btn sm">其他方法</span>',
+      out:'live',link:'live',linkText:'翻轉中',
+      dis:true,lock:true,primary:'stop',src:'顯示器 1',srcD:'內建螢幕 · 1920×1080',dst:'顯示器 2',dstD:'ELO 15" · 1280×720',idDis:true},
+  W3c:{cls:'s-ok',icon:I.ok,title:'鏡像中 · 投影片',desc:'正在翻轉讀稿機上的 PowerPoint 投影片。<br>放映結束後會自動恢復翻轉筆電畫面。',
+      out:'live',link:'live',linkText:'原地翻轉',srcHtml:'<b>2</b>投影片',
+      dis:true,lock:true,primary:'stop',src:'顯示器 2',srcD:'PowerPoint 放映',dst:'顯示器 2',dstD:'ELO 15" · 1280×720',idDis:true},
+};
+Object.assign(STATES, STATES2);
+const MAIN_KEYS = ['W1','W2','W3','W4'];
+
+function dlg(theme, canA=true){
+  return `<div class="dlg ${theme}"><div class="dbody">
+    <h4>讀稿機上看不到投影片</h4>
+    <p class="lead">PowerPoint 把投影片放映到讀稿機上，但讀稿機目前顯示的是翻轉後的筆電畫面（簡報者檢視）。</p>
+    <div class="optA${canA?'':' na'}"><div class="hd">方法 A：翻轉讀稿機上的投影片 <span class="badge">建議</span></div>
+      <p>一鍵完成。讀稿機直接顯示翻轉後的投影片，筆電保留簡報者檢視（備忘稿、下一張）。放映結束後自動恢復。</p>
+      ${canA?'':'<div class="na-note">這台電腦無法使用方法 A（系統不支援排除擷取），請改用方法 B。</div>'}</div>
+    <div class="optB"><div class="hd">方法 B：在 PowerPoint 把放映換到筆電</div>
+      <ol><li>放映中：簡報者檢視上方按 <span class="k">〔顯示設定〕</span>→<span class="k">〔交換簡報者檢視畫面與投影片放映〕</span></li>
+      <li>或放映前：<span class="k">〔投影片放映〕</span>索引標籤 →<span class="k">〔監視器〕</span>選筆電螢幕</li></ol></div>
+  </div><div class="dfoot">${canA?'<span class="p">翻轉讀稿機上的投影片</span>':''}<span class="c">稍後再說</span></div></div>`;
+}
+
+function win(k, theme){
+  const s = STATES[k];
+  const combo = (main, det, dis) => `<div class="combo${dis?' dis':''}"><span class="t">${main}${det?` <small>· ${det}</small>`:''}</span><span class="chev">${I.chev}</span></div>`;
+  const lk = s.lock ? `<span class="lk">${I.lock}停止後才能更改</span>` : '';
+  const primary = s.primary==='stop' ? `<div class="primary stop">${I.stop}停止鏡像</div>`
+                : s.primary==='dis'  ? `<div class="primary dis">${I.play}開始鏡像</div>`
+                : `<div class="primary">${I.play}開始鏡像</div>`;
+  const hint = s.hint ? s.hint : k==='W2' ? '接上螢幕後會自動偵測，不需要重新開啟程式' : `快捷鍵&nbsp;${HK}&nbsp;隨時開始／停止`;
+  const outLabel = s.outHtml ? s.outHtml : s.out==='off' ? `<b>${k==='W2'?'?':'2'}</b>${k==='W2'?'未連接':'已中斷'}` : `<b>2</b>讀稿機`;
+  const linkIcon = s.link==='err' ? I.close.replace('width="10" height="10"','width="12" height="12"') : I.flip.replace('<svg','<svg width="16" height="16"');
+  return `<div class="win ${theme}">
+    <div class="tb">${APPICON}讀稿機鏡像<span class="caps"><i>${I.minus}</i><i>${I.close}</i></span></div>
+    <div class="content"><div class="top">
+      <div class="status ${s.cls}"><div class="ic">${s.icon}</div><div><h3>${s.title}</h3><p>${s.desc}</p>${s.acts?`<div class="acts">${s.acts}</div>`:''}${s.sub?`<div class="sub">${s.sub}</div>`:''}</div></div>
+      <div class="diagram">
+        <div class="mon src"><div class="scr">${s.srcHtml||'<b>1</b>筆電'}</div><div class="stand"></div></div>
+        <div class="link ${s.link}"><span class="pill">${linkIcon}</span>${s.linkText}</div>
+        <div class="mon out ${s.out}"><div class="scr">${outLabel}</div><div class="stand"></div></div>
+      </div>
+      <div class="field"><label>來源螢幕（要鏡像的畫面）${lk}</label>${combo(s.src,s.srcD,s.dis)}</div>
+      <div class="field"><label>輸出螢幕（讀稿機）${s.lock?`<span class="lk">${I.lock}</span>`:''}</label><div class="row">${combo(s.dst,s.dstD,s.dis)}<span class="btn${(k==='W2'||s.idDis)?' dis':''}">${I.search}識別</span></div></div>
+      </div><div class="bottom">${primary}
+      <div class="hint">${hint}</div></div>
+    </div>
+    <div class="footer"><span class="ghost">${I.flip.replace('<svg','<svg width="16" height="16"')}翻轉：水平<span class="chev">${I.chev}</span></span><span class="ghost">${I.gear}設定</span></div>
+  </div>`;
+}
+
+const q = new URLSearchParams(location.search);
+const root = document.getElementById('root');
+if (q.get('dialog')) {
+  document.body.className = 'single';
+  root.innerHTML = dlg(q.get('theme')||'light', q.get('dialog')!=='na');
+} else if (q.get('state')) {
+  document.body.className = 'single';
+  root.innerHTML = win(q.get('state'), q.get('theme')||'light');
+} else {
+  document.body.className = 'gallery';
+  const names = {W1:'就緒（已停止）',W2:'未偵測到讀稿機螢幕',W3:'鏡像中',W4:'錯誤',W2b:'同步顯示（E3.2）',W3b:'PPT 放映在讀稿機上（E3.2）',W3c:'原地翻轉投影片中（E3.2）'};
+  const cells = (th, keys=MAIN_KEYS) => keys.map(k=>`<div class="cell"><div class="cap">${k}<span>${names[k]} · ${th==='light'?'淺色':'深色'}</span></div>${win(k,th)}</div>`).join('');
+  root.innerHTML = `
+  <h1>讀稿機鏡像 — 主視窗高擬真稿 v1.0</h1>
+  <p class="lead">任務 D2 · Designer · 2026-12-08 · WPF-UI 4.3.0（Windows 11 Fluent）。視窗 380 × 600 DIP（固定大小）。色彩/字體 token 見 <code>design/tokens.md</code>，PNG 見 <code>design/mockups/png/</code>。強調色跟隨系統，此處以預設藍示意；背景為 Mica 示意。</p>
+  <h2>淺色主題</h2><div class="grid">${cells('light')}</div>
+  <h2>深色主題</h2><div class="grid darkband">${cells('dark')}</div>
+  <h2>E3.2 新狀態與對話框（D4 提案）</h2>
+  <div class="grid">${cells('light',['W2b','W3b','W3c'])}<div class="cell"><div class="cap">D-PPT<span>說明對話框 · 淺色</span></div>${dlg('light')}<div class="cap" style="margin-top:16px">D-PPT（方法 A 不可用）</div>${dlg('light',false)}</div></div>
+  <div class="grid darkband" style="margin-top:24px">${cells('dark',['W2b','W3b','W3c'])}<div class="cell"><div class="cap">D-PPT<span>說明對話框 · 深色</span></div>${dlg('dark')}</div></div>
+  <ul class="notes">
+    <li><b>W3b</b>：PowerPoint 放映在讀稿機上時，狀態卡從綠色「鏡像中」改成警示黃，方法 A 直接放在卡片裡當主要按鈕（強調色）；「其他方法」開說明對話框。系統匣圖示同步改成黃色徽章。原本狀態卡下方的小提示列「⚠ PowerPoint 放映在讀稿機上 · 怎麼辦？」不再需要。</li>
+    <li><b>W3c</b>：原地翻轉中，來源示意與下拉選單顯示「顯示器 2 · PowerPoint 放映」，中間圓鈕文字「原地翻轉」。放映結束自動回到 W3。</li>
+    <li><b>W2b</b>：說明只留一行原因，操作交給按鈕；Win + P 改放主按鈕下方的提示列（那裡原本是快捷鍵提示，同步顯示時用不到），避免把下方欄位擠出視窗。</li>
+    <li><b>D-PPT</b>：方法 A 用強調色外框卡片＋「建議」徽章，方法 B 用編號步驟；主要按鈕佔 2/3 寬。可用 <code>ui:MessageBox</code> 的 Content 放 StackPanel 實作。</li>
+  </ul>
+  <h2>尺寸與實作標註</h2>
+  <table class="spec">
+    <tr><th>區塊</th><th>尺寸 / 間距（DIP）</th><th>WPF-UI 元件與資源</th></tr>
+    <tr><td>視窗</td><td>380 × 600，ResizeMode=CanMinimize</td><td><code>ui:FluentWindow</code> WindowBackdropType=Mica、ExtendsContentIntoTitleBar=True、Language="zh-TW"</td></tr>
+    <tr><td>標題列</td><td>高 32；圖示 16，左距 12</td><td><code>ui:TitleBar</code> ShowMaximize=False，Icon=AppIcon</td></tr>
+    <tr><td>內容區</td><td>左右 24，上 8</td><td>Grid，列：狀態卡 / 16 / 示意圖 84 / 16 / 欄位 / 12 / 欄位 / *（彈性） / 主按鈕 56 / 8 / 提示 16 / 16</td></tr>
+    <tr><td>狀態卡</td><td>最小高 88；內距 16；圖示 24，與文字距 12；圓角 8；按鈕列上距 12、按鈕高 32、間距 8</td><td>Border：Background/圖示色依 tokens §2.2；BorderBrush <code>CardStrokeColorDefaultBrush</code>；標題 <code>Subtitle</code>、說明 <code>Body</code> + <code>TextFillColorSecondaryBrush</code></td></tr>
+    <tr><td>螢幕示意</td><td>來源 104×62、輸出 88×54（依實際螢幕長寬比縮放，最長邊不超過此值）；中間圓鈕 32；圓角 6</td><td>Canvas/StackPanel + Border；描邊見 tokens §2.3 <code>Diagram.*</code>；中央 <code>FlipHorizontal20</code></td></tr>
+    <tr><td>欄位</td><td>標籤 14，下距 4；ComboBox 高 34；識別按鈕與 ComboBox 間距 8</td><td><code>ComboBox</code>、<code>ui:Button</code> Icon=<code>ScreenSearch20</code>；鎖定提示 <code>LockClosed16</code> + <code>Caption</code> + Tertiary 色</td></tr>
+    <tr><td>主按鈕</td><td>滿版 × 56；圓角 8；圖示 20 + 間距 10；字 18 SemiBold</td><td>開始：<code>ui:Button Appearance="Primary"</code> Icon=<code>Play24</code>(Filled)；停止：Appearance="Secondary"，BorderThickness 2、BorderBrush/Foreground=<code>SystemFillColorCriticalBrush</code>，Icon=<code>Stop24</code>(Filled)；IsDefault=True</td></tr>
+    <tr><td>快捷鍵提示</td><td>上 8、下 16；字 12</td><td><code>Caption</code> + <code>TextFillColorTertiaryBrush</code>；Keycap 為 Border（tokens §2.3 <code>Hint.Keycap</code>）</td></tr>
+    <tr><td>頁尾</td><td>高 48；左右 12；上緣 1px 分隔線</td><td><code>DividerStrokeColorDefaultBrush</code>；兩顆 <code>ui:Button Appearance="Transparent"</code>（<code>FlipHorizontal20</code>、<code>Settings20</code>）</td></tr>
+  </table>
+  <ul class="notes">
+    <li>狀態切換時只換：狀態卡（底色、圖示、文字、按鈕列）、示意圖輸出端描邊、主按鈕樣式。<b>主按鈕位置不動</b>：狀態卡變高時由中間的彈性空間吸收。</li>
+    <li>W3 不顯示 fps（D3 PM 決定）；「滑鼠已限制在筆電螢幕」為第二行說明，游標限制設定關閉時只顯示第一行。</li>
+    <li>停用狀態一律用 WPF-UI 內建的 IsEnabled=False 外觀（<code>TextFillColorDisabledBrush</code>、<code>ControlFillColorDisabledBrush</code>），不用自訂透明度。</li>
+    <li>快捷鍵已更新為 <b>Ctrl + Alt + Shift + M</b>。</li>
+  </ul>`;
+}
+</script>
+</body>
+</html>

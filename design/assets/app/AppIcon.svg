@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- 讀稿機鏡像 App icon：◀|▷ 左實心（真實）、右空心（倒影）、中間虛線鏡面。
+       小尺寸（≤40px）請用 AppIcon-*.png / AppIcon.ico 的像素對齊版本，並省略虛線。 -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2B88D8"/>
+      <stop offset="1" stop-color="#0F4C8A"/>
+    </linearGradient>
+  </defs>
+  <rect x="15" y="15" width="226" height="226" rx="56" fill="url(#g)"/>
+  <path d="M117 78v100L62 128Z" fill="#fff"/>
+  <path d="M143.5 89.5v77L189 128Z" fill="none" stroke="#fff" stroke-width="10.7" stroke-linejoin="miter"/>
+  <path d="M128 60v136" stroke="#fff" stroke-width="5" stroke-dasharray="5 5"/>
+</svg>

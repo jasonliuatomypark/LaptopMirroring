@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>讀稿機鏡像 — 線框稿 v0.1（D1）</title>
+<style>
+  :root{
+    --ink:#1f1f1f; --mute:#595959; --line:#bdbdbd; --fill:#f3f3f3; --card:#fff;
+    --ok:#0F7B0F; --warn:#9D5D00; --err:#C42B1C; --accent:#3a3a3a; --note:#8a4500;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:32px 40px 80px;background:#e9e9e9;color:var(--ink);
+       font:14px/1.5 "Segoe UI Variable","Segoe UI","Microsoft JhengHei UI",sans-serif}
+  h1{font-size:26px;margin:0 0 4px}
+  .sub{color:var(--mute);margin:0 0 28px}
+  h2{font-size:18px;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+  .row{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+  .frame{display:flex;flex-direction:column;gap:8px}
+  .tag{font-weight:600}
+  .tag b{display:inline-block;background:var(--ink);color:#fff;border-radius:4px;padding:0 6px;margin-right:6px}
+  .notes{max-width:380px;color:var(--note);font-size:12.5px;margin:0;padding-left:18px}
+  .notes li{margin:2px 0}
+
+  /* 視窗外框 */
+  .win{background:var(--card);border:1px solid #9e9e9e;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12);overflow:hidden;position:relative}
+  .titlebar{height:32px;display:flex;align-items:center;padding:0 0 0 12px;font-size:12px;background:var(--fill);border-bottom:1px solid #e0e0e0}
+  .titlebar .ico{width:16px;height:16px;border:1.5px solid var(--ink);border-radius:3px;margin-right:8px;font-size:10px;line-height:13px;text-align:center}
+  .titlebar .btns{margin-left:auto;display:flex}
+  .titlebar .btns span{width:46px;text-align:center;color:var(--mute)}
+  .main{width:380px;height:520px;display:flex;flex-direction:column}
+  .body{padding:16px 24px 0;flex:1;display:flex;flex-direction:column;gap:14px}
+
+  /* 狀態列 */
+  .status{min-height:88px;border-radius:8px;border:1px solid var(--line);background:var(--fill);display:flex;gap:12px;padding:12px 14px}
+  .status .si{flex:0 0 32px;height:32px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .status h3{margin:0;font-size:20px;font-weight:600;line-height:1.3}
+  .status p{margin:2px 0 0;font-size:13px;color:#444}
+  .status .acts{margin-top:8px;display:flex;gap:8px}
+  .status.ok{border-color:var(--ok);background:#eaf4ea} .status.ok .si{color:var(--ok)}
+  .status.warn{border-color:var(--warn);background:#fbf3e6} .status.warn .si{color:var(--warn)}
+  .status.err{border-color:var(--err);background:#fbebe9} .status.err .si{color:var(--err)}
+  .status.idle .si{color:var(--mute)}
+
+  /* 螢幕示意 */
+  .diagram{height:96px;display:flex;align-items:center;justify-content:center;gap:18px}
+  .mon{border:2px solid var(--ink);border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;position:relative}
+  .mon .n{font-size:18px;font-weight:700;line-height:1}
+  .mon.src{width:112px;height:70px}
+  .mon.out{width:96px;height:60px;border-style:dashed}
+  .mon.off{border-color:var(--line);color:#6e6e6e}
+  .mirror{display:inline-block;transform:scaleX(-1)}
+  .arrow{font-size:20px;color:var(--mute);text-align:center;line-height:1.1}
+  .arrow small{display:block;font-size:11px}
+
+  /* 控制項 */
+  label.l{font-size:13px;display:block;margin-bottom:4px}
+  .combo{height:32px;border:1px solid var(--line);border-bottom:1.5px solid #8a8a8a;border-radius:4px;display:flex;align-items:center;padding:0 10px;font-size:13px;background:#fff}
+  .combo::after{content:"⌄";margin-left:auto;color:var(--mute)}
+  .combo.dis{color:#808080;background:#f7f7f7}
+  .inline{display:flex;gap:8px}.inline .combo{flex:1}
+  .btn{height:32px;border:1px solid var(--line);border-radius:4px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-size:13px;background:#fff;white-space:nowrap}
+  .primary{height:56px;border-radius:8px;background:var(--accent);color:#fff;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:auto}
+  .primary.dis{background:#e0e0e0;color:#707070}
+  .primary.stop{background:#fff;color:var(--err);border:2px solid var(--err)}
+  .hint{text-align:center;font-size:12px;color:var(--mute);margin:-4px 0 8px}
+  kbd{font:11px "Segoe UI",sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fff;color:var(--ink)}
+  .footer{height:48px;border-top:1px solid #e0e0e0;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:13px}
+  .footer span{padding:4px 8px;border-radius:4px}
+  .link{color:var(--ink);text-decoration:underline dotted}
+  .lock{font-size:11px;color:var(--mute)}
+
+  /* 泡泡提示 */
+  .tip{position:absolute;right:16px;top:300px;width:220px;background:#2b2b2b;color:#fff;border-radius:8px;padding:10px 12px;font-size:12.5px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+  .tip::before{content:"";position:absolute;right:40px;top:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#2b2b2b}
+  .tip .acts{margin-top:8px;display:flex;gap:6px;justify-content:flex-end}
+  .tip .acts span{border:1px solid #777;border-radius:4px;padding:1px 8px}
+
+  /* 識別浮層 */
+  .screens{display:flex;gap:24px;align-items:flex-end}
+  .screen{background:#cfd6dc;border:3px solid #555;border-radius:6px;display:flex;align-items:center;justify-content:center;position:relative}
+  .scol{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .cap{text-align:center;font-size:12px;color:var(--mute)}
+  .idbox{width:132px;height:132px;padding:12px;background:rgba(32,32,32,.85);color:#fff;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .idbox b{font-size:56px;line-height:1}
+  .idbox span{font-size:12px}
+
+  /* 系統匣 */
+  .taskbar{width:420px;height:48px;background:#dcdcdc;border-radius:0 0 8px 8px;display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:0 14px;font-size:12px;color:#555}
+  .tray{width:24px;height:24px;border:1.5px solid var(--ink);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;position:relative;background:#fff}
+  .tray .badge{position:absolute;right:-4px;bottom:-4px;width:10px;height:10px;border-radius:50%;border:1.5px solid #fff;font-size:7px;line-height:7px;color:#fff;text-align:center}
+  .menu{width:280px;background:#fff;border:1px solid #9e9e9e;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.18);padding:4px;font-size:13px}
+  .menu .it{height:32px;display:flex;align-items:center;padding:0 12px;border-radius:4px;gap:8px}
+  .menu .it.hd{color:var(--mute);font-size:12px}
+  .menu .it.hov{background:var(--fill)}
+  .menu .it .r{margin-left:auto;color:var(--mute);font-size:12px}
+  .menu hr{border:0;border-top:1px solid #e3e3e3;margin:4px 0}
+  .sub-menu{position:absolute;width:190px}
+  .icons{display:flex;gap:28px;align-items:center}
+  .icons div{text-align:center;font-size:12px;color:var(--mute)}
+  .icons .tray{margin:0 auto 6px}
+
+  /* 設定 */
+  .settings{width:640px}
+  .settings .content{padding:20px 28px 28px;height:720px;overflow:hidden;background:#f7f7f7}
+  .settings h3{font-size:28px;margin:0 0 12px;font-weight:600}
+  .grp{font-size:14px;font-weight:600;margin:18px 0 6px}
+  .card{background:#fff;border:1px solid #e3e3e3;border-radius:4px;min-height:64px;display:flex;align-items:center;gap:14px;padding:10px 16px;margin-bottom:4px}
+  .card .ci{width:20px;height:20px;border:1.5px solid var(--mute);border-radius:4px;flex:0 0 20px}
+  .card .ct{flex:1}.card .ct div{font-size:14px}.card .ct small{font-size:12px;color:var(--mute)}
+  .card.col{flex-direction:column;align-items:stretch}
+  .modes{display:flex;gap:10px}
+  .mode{flex:1;border:1px solid var(--line);border-radius:6px;padding:8px;text-align:center;font-size:12.5px}
+  .mode.sel{border:2px solid var(--accent)}
+  .mode .pv{height:44px;border:1.5px solid var(--mute);border-radius:3px;margin-bottom:6px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+  .toggle{width:40px;height:20px;border-radius:10px;border:1.5px solid var(--mute);position:relative}
+  .toggle::after{content:"";position:absolute;width:12px;height:12px;border-radius:50%;background:var(--mute);top:2.5px;left:3px}
+  .toggle.on{background:var(--accent);border-color:var(--accent)}
+  .toggle.on::after{background:#fff;left:22px}
+  .grid9{display:grid;grid-template-columns:repeat(3,18px);gap:3px}
+  .grid9 i{height:18px;border:1px solid var(--line);border-radius:2px}
+  .grid9 i.sel{background:var(--accent);border-color:var(--accent)}
+  .pvbox{width:96px;height:54px;border:2px solid var(--ink);background:#222;position:relative;border-radius:3px}
+  .pvbox i{position:absolute;left:14px;right:14px;top:0;bottom:0;background:#bbb}
+  .keyrec{height:32px;border:1px solid var(--line);border-radius:4px;padding:0 10px;display:flex;align-items:center;gap:4px;background:#fff;min-width:170px}
+
+  /* toast */
+  .toast{width:360px;background:#fff;border:1px solid #9e9e9e;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.18);padding:12px 14px;font-size:13px}
+  .toast .app{font-size:11px;color:var(--mute);margin-bottom:4px}
+  .toast b{display:block;font-size:14px}
+  .toast .acts{display:flex;gap:8px;margin-top:10px}.toast .acts span{flex:1;text-align:center;border:1px solid var(--line);border-radius:4px;padding:4px}
+
+  /* 流程 */
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px}
+  .flow .s{background:#fff;border:1.5px solid var(--ink);border-radius:6px;padding:8px 12px;text-align:center}
+  .flow .s small{display:block;color:var(--mute)}
+  .flow .a{color:var(--mute)}
+  .legend{font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+
+<h1>讀稿機鏡像 — 線框稿 v0.1</h1>
+<p class="sub">任務 D1 · Designer · 2026-12-08 · 對應規格 <code>design/spec.md</code>（以 W# 編號對照）。灰階線框只表達版面與行為，顏色僅用於區分狀態；<span style="color:var(--note)">橘色文字</span>為設計註解。尺寸單位為 DIP。</p>
+
+<!-- ================= 流程 ================= -->
+<h2>流程總覽</h2>
+<div class="flow">
+  <div class="s">啟動 App<small>偵測螢幕</small></div><span class="a">→</span>
+  <div class="s">只有 1 個螢幕<small>W2 未偵測到讀稿機</small></div><span class="a">⇢ 接上外接螢幕（自動偵測）⇢</span>
+  <div class="s">W1 就緒<small>自動選好來源／輸出</small></div><span class="a">→ 開始鏡像（按鈕／快捷鍵／系統匣）→</span>
+  <div class="s">W3 鏡像中<small>讀稿機出現翻轉畫面</small></div><span class="a">→ 停止 →</span>
+  <div class="s">W1 就緒</div>
+</div>
+<p class="legend">任一狀態發生錯誤（擷取失敗、讀稿機斷線）→ W4 錯誤 → 重試回 W1。鏡像中拔線＝自動停止，接回後不自動重新開始。</p>
+
+<!-- ================= 主視窗 ================= -->
+<h2>主視窗（精簡控制面板）· 380 × 520，固定大小</h2>
+<div class="row">
+
+  <!-- W1 -->
+  <div class="frame">
+    <div class="tag"><b>W1</b>就緒（已停止）</div>
+    <div class="win main">
+      <div class="titlebar"><span class="ico">⇋</span>讀稿機鏡像<span class="btns"><span>—</span><span>✕</span></span></div>
+      <div class="body">
+        <div class="status idle"><div class="si">●</div><div><h3>準備就緒</h3><p>按「開始鏡像」，畫面會左右翻轉後送到顯示器 2。</p></div></div>
+        <div class="diagram">
+          <div class="mon src"><span class="n">1</span>筆電</div>
+          <div class="arrow">→<small>⇋ 翻轉</small></div>
+          <div class="mon out"><span class="n">2</span>讀稿機</div>
+        </div>
+        <div><label class="l">來源螢幕（要鏡像的畫面）</label><div class="combo">顯示器 1 · 內建螢幕 · 1920×1080</div></div>
+        <div><label class="l">輸出螢幕（讀稿機）</label><div class="inline"><div class="combo">顯示器 2 · ELO 15" · 1280×720</div><span class="btn">⊞ 識別</span></div></div>
+        <div class="primary">▶ 開始鏡像</div>
+        <div class="hint">快捷鍵 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> 隨時開始／停止</div>
+      </div>
+      <div class="footer"><span class="link">翻轉：水平 ▾</span><span>⚙ 設定</span></div>
+    </div>
+    <ul class="notes">
+      <li>主按鈕預設取得焦點，按 Enter 即開始。</li>
+      <li>示意圖依實際螢幕長寬比畫；框內文字一律正常顯示（不用鏡像字，小字級下像亂碼）；「會翻轉」由中間的翻轉圖示表達。唯讀。</li>
+      <li>輸出清單自動排除目前的來源螢幕，不可能選到同一台。</li>
+      <li>頁尾「翻轉：水平 ▾」點擊彈出小選單：水平／垂直／水平＋垂直（R7 快捷入口）。</li>
+      <li>關閉 ✕ ＝ 縮到系統匣（首次跳 Toast，見 W8）。</li>
+    </ul>
+  </div>
+
+  <!-- W2 -->
+  <div class="frame">
+    <div class="tag"><b>W2</b>未偵測到讀稿機螢幕</div>
+    <div class="win main">
+      <div class="titlebar"><span class="ico">⇋</span>讀稿機鏡像<span class="btns"><span>—</span><span>✕</span></span></div>
+      <div class="body">
+        <div class="status warn"><div class="si">!</div><div><h3>未偵測到讀稿機螢幕</h3><p>請接上讀稿機螢幕，並按 <kbd>Win</kbd>+<kbd>P</kbd> 選擇「延伸」。</p><div class="acts"><span class="btn">開啟顯示設定</span></div></div></div>
+        <div class="diagram">
+          <div class="mon src"><span class="n">1</span>筆電</div>
+          <div class="arrow">→<small>?</small></div>
+          <div class="mon out off"><span class="n">?</span>未連接</div>
+        </div>
+        <div><label class="l">來源螢幕（要鏡像的畫面）</label><div class="combo dis">顯示器 1 · 內建螢幕 · 1920×1080</div></div>
+        <div><label class="l">輸出螢幕（讀稿機）</label><div class="inline"><div class="combo dis">（沒有可用的螢幕）</div><span class="btn" style="color:#808080">⊞ 識別</span></div></div>
+        <div class="primary dis">▶ 開始鏡像</div>
+        <div class="hint">接上螢幕後會自動偵測，不需要重新開啟程式</div>
+      </div>
+      <div class="footer"><span class="link">翻轉：水平 ▾</span><span>⚙ 設定</span></div>
+    </div>
+    <ul class="notes">
+      <li>觸發：只有 1 個螢幕，或兩螢幕為「同步顯示」（重複）模式。</li>
+      <li>「開啟顯示設定」→ <code>ms-settings:display</code>。</li>
+      <li>監聽顯示變更，接上後 1 秒內自動切到 W1 並選好輸出；不自動開始。</li>
+    </ul>
+  </div>
+
+  <!-- W3 -->
+  <div class="frame">
+    <div class="tag"><b>W3</b>鏡像中</div>
+    <div class="win main">
+      <div class="titlebar"><span class="ico">⇋</span>讀稿機鏡像<span class="btns"><span>—</span><span>✕</span></span></div>
+      <div class="body">
+        <div class="status ok"><div class="si">✓</div><div><h3>鏡像中</h3><p>水平翻轉 → 顯示器 2 · 60 fps<br>滑鼠已限制在筆電螢幕</p></div></div>
+        <div class="diagram">
+          <div class="mon src"><span class="n">1</span>筆電</div>
+          <div class="arrow" style="color:var(--ok)">━▶<small>⇋ 翻轉中</small></div>
+          <div class="mon out" style="border-style:solid;border-color:var(--ok)"><span class="n">2</span>讀稿機</div>
+        </div>
+        <div><label class="l">來源螢幕（要鏡像的畫面） <span class="lock">🔒 停止後才能更改</span></label><div class="combo dis">顯示器 1 · 內建螢幕 · 1920×1080</div></div>
+        <div><label class="l">輸出螢幕（讀稿機） <span class="lock">🔒</span></label><div class="inline"><div class="combo dis">顯示器 2 · ELO 15" · 1280×720</div><span class="btn">⊞ 識別</span></div></div>
+        <div class="primary stop">■ 停止鏡像</div>
+        <div class="hint">快捷鍵 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> 隨時開始／停止</div>
+      </div>
+      <div class="footer"><span class="link">翻轉：水平 ▾</span><span>⚙ 設定</span></div>
+    </div>
+    <ul class="notes">
+      <li>主按鈕位置、大小不變，只換文字與樣式（紅框次要按鈕），避免誤觸也不必重新找。</li>
+      <li>過渡狀態「正在開始…」（&lt;1 秒）：按鈕停用＋進度環，狀態列顯示「正在開始…」。</li>
+      <li>翻轉模式可在鏡像中即時切換；來源／輸出鎖定。</li>
+      <li>fps 為小字資訊，給技術人員參考；低於 30 fps 不額外警告（MVP）。</li>
+    </ul>
+  </div>
+
+  <!-- W4 -->
+  <div class="frame">
+    <div class="tag"><b>W4</b>錯誤</div>
+    <div class="win main">
+      <div class="titlebar"><span class="ico">⇋</span>讀稿機鏡像<span class="btns"><span>—</span><span>✕</span></span></div>
+      <div class="body">
+        <div class="status err"><div class="si">✕</div><div><h3>讀稿機螢幕已中斷連線</h3><p>鏡像已自動停止。請檢查線材，接回後按「開始鏡像」。</p><div class="acts"><span class="btn">重試</span><span class="btn">詳細資訊</span></div></div></div>
+        <div class="diagram">
+          <div class="mon src"><span class="n">1</span>筆電</div>
+          <div class="arrow" style="color:var(--err)">✕</div>
+          <div class="mon out off"><span class="n">2</span>已中斷</div>
+        </div>
+        <div><label class="l">來源螢幕（要鏡像的畫面）</label><div class="combo">顯示器 1 · 內建螢幕 · 1920×1080</div></div>
+        <div><label class="l">輸出螢幕（讀稿機）</label><div class="inline"><div class="combo">顯示器 2 · ELO 15" · 1280×720</div><span class="btn">⊞ 識別</span></div></div>
+        <div class="primary">▶ 開始鏡像</div>
+        <div class="hint">快捷鍵 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> 隨時開始／停止</div>
+      </div>
+      <div class="footer"><span class="link">翻轉：水平 ▾</span><span>⚙ 設定</span></div>
+    </div>
+    <ul class="notes">
+      <li>錯誤文案一律「發生什麼事＋下一步」，清單見 spec §4.1。</li>
+      <li>「詳細資訊」展開技術訊息（錯誤碼、顯卡），附〔複製〕按鈕供回報。</li>
+      <li>讀稿機斷線時同時發 Toast（W8），因為主視窗可能藏在系統匣。</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= 首次啟動 / 識別 ================= -->
+<h2>首次啟動提示與「識別螢幕」</h2>
+<div class="row">
+  <div class="frame">
+    <div class="tag"><b>W5a</b>首次啟動提示泡泡（疊在 W1 上）</div>
+    <div class="win main">
+      <div class="titlebar"><span class="ico">⇋</span>讀稿機鏡像<span class="btns"><span>—</span><span>✕</span></span></div>
+      <div class="body">
+        <div class="status idle"><div class="si">●</div><div><h3>準備就緒</h3><p>按「開始鏡像」，畫面會左右翻轉後送到顯示器 2。</p></div></div>
+        <div class="diagram">
+          <div class="mon src"><span class="n">1</span>筆電</div>
+          <div class="arrow">→<small>⇋ 翻轉</small></div>
+          <div class="mon out"><span class="n">2</span>讀稿機</div>
+        </div>
+        <div><label class="l">來源螢幕（要鏡像的畫面）</label><div class="combo">顯示器 1 · 內建螢幕 · 1920×1080</div></div>
+        <div><label class="l">輸出螢幕（讀稿機）</label><div class="inline"><div class="combo">顯示器 2 · ELO 15" · 1280×720</div><span class="btn" style="border:2px solid var(--ink)">⊞ 識別</span></div></div>
+        <div class="primary">▶ 開始鏡像</div>
+        <div class="hint">快捷鍵 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> 隨時開始／停止</div>
+      </div>
+      <div class="footer"><span class="link">翻轉：水平 ▾</span><span>⚙ 設定</span></div>
+      <div class="tip" style="top:318px">已自動選好讀稿機螢幕。不確定是哪一台？按「識別」看看。<div class="acts"><span>知道了</span></div></div>
+    </div>
+    <ul class="notes">
+      <li>只在首次啟動（或偵測到新的螢幕組合）時出現一次。</li>
+      <li>不做多步驟導覽精靈：自動選對＋一句提示就夠，降低上台前的負擔。</li>
+    </ul>
+  </div>
+
+  <div class="frame">
+    <div class="tag"><b>W5b</b>識別螢幕浮層（按〔識別〕後 2 秒）</div>
+    <div class="screens" style="padding:20px 10px 12px">
+      <div class="scol"><div class="screen" style="width:300px;height:190px"><div class="idbox"><b>1</b><span>來源（筆電）</span></div></div><div class="cap">筆電內建螢幕</div></div>
+      <div class="scol"><div class="screen" style="width:220px;height:140px"><div class="idbox"><b>2</b><span>讀稿機（輸出）</span></div></div><div class="cap">外接讀稿機螢幕</div></div>
+    </div>
+    <ul class="notes">
+      <li>每個螢幕中央顯示 240×240 半透明圓角方塊，號碼 120 Semibold＋角色文字，2 秒淡出。</li>
+      <li>仿 Windows 顯示設定的「識別」，使用者熟悉。點擊任一處可提前關閉。</li>
+      <li>號碼與下拉選單的「顯示器 N」一致。</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= 系統匣 ================= -->
+<h2>系統匣圖示與選單</h2>
+<div class="row">
+  <div class="frame">
+    <div class="tag"><b>W6a</b>圖示狀態（素材之後另產 16/20/24/32 px）</div>
+    <div class="icons" style="padding:12px 0">
+      <div><div class="tray">⇋</div>就緒</div>
+      <div><div class="tray">⇋<span class="badge" style="background:var(--ok)"></span></div>鏡像中</div>
+      <div><div class="tray">⇋<span class="badge" style="background:var(--warn)">!</span></div>未接讀稿機</div>
+      <div><div class="tray">⇋<span class="badge" style="background:var(--err)">✕</span></div>錯誤</div>
+    </div>
+    <ul class="notes">
+      <li>單色主圖示，跟隨工作列亮／暗色；狀態以右下角徽章表示，形狀也不同（點／三角／叉），不只靠顏色。</li>
+      <li>Tooltip：「讀稿機鏡像 — 鏡像中（顯示器 2）」。</li>
+      <li>左鍵單擊：開啟或帶到前景主視窗。右鍵：W6b 選單。</li>
+    </ul>
+  </div>
+
+  <div class="frame">
+    <div class="tag"><b>W6b</b>右鍵選單（鏡像中狀態，展開「翻轉模式」）</div>
+    <div style="position:relative;width:500px;height:380px">
+      <div class="menu" style="position:absolute;left:0;top:0">
+        <div class="it hd">讀稿機鏡像 · 鏡像中（顯示器 2）</div>
+        <hr>
+        <div class="it"><b style="color:var(--err)">■</b> 停止鏡像<span class="r">Ctrl+Alt+Shift+M</span></div>
+        <div class="it" style="color:#808080">輸出螢幕<span class="r">▸</span></div>
+        <div class="it hov">翻轉模式<span class="r">▸</span></div>
+        <hr>
+        <div class="it">開啟主視窗</div>
+        <div class="it">設定…</div>
+        <hr>
+        <div class="it">結束</div>
+      </div>
+      <div class="menu sub-menu" style="left:284px;top:76px">
+        <div class="it">● 水平（左右）</div>
+        <div class="it">○ 垂直（上下）</div>
+        <div class="it">○ 水平＋垂直</div>
+      </div>
+      <div class="taskbar" style="position:absolute;left:40px;top:330px;width:440px">^ <div class="tray">⇋<span class="badge" style="background:var(--ok)"></span></div> 中 · 下午 2:30</div>
+    </div>
+    <ul class="notes">
+      <li>第一項依狀態切換：「▶ 開始鏡像」／「■ 停止鏡像」；未接讀稿機時停用。</li>
+      <li>「輸出螢幕 ▸」子選單為單選清單；鏡像中停用（灰）。</li>
+      <li>翻轉模式鏡像中可即時切換。</li>
+      <li>「結束」在鏡像中直接停止並結束，不跳確認視窗。</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= 設定 ================= -->
+<h2>設定視窗 · 640 × 600（可調整，最小 560 × 480），內容可捲動</h2>
+<div class="row">
+  <div class="frame">
+    <div class="tag"><b>W7</b>設定（仿 Windows 11 設定頁，變更立即生效）</div>
+    <div class="win settings">
+      <div class="titlebar"><span class="ico">⇋</span>讀稿機鏡像 — 設定<span class="btns"><span>—</span><span>☐</span><span>✕</span></span></div>
+      <div class="content">
+        <h3>設定</h3>
+
+        <div class="grp">鏡像</div>
+        <div class="card col">
+          <div style="display:flex;gap:14px;align-items:center"><span class="ci"></span><div class="ct"><div>翻轉模式</div><small>一般讀稿機請選「水平」</small></div></div>
+          <div class="modes" style="padding-left:34px">
+            <div class="mode sel"><div class="pv"><span class="mirror">A</span></div>● 水平（左右）</div>
+            <div class="mode"><div class="pv"><span style="display:inline-block;transform:scaleY(-1)">A</span></div>○ 垂直（上下）</div>
+            <div class="mode"><div class="pv"><span style="display:inline-block;transform:rotate(180deg)">A</span></div>○ 水平＋垂直</div>
+          </div>
+        </div>
+        <div class="card"><span class="ci"></span><div class="ct"><div>鏡像中把滑鼠限制在來源螢幕</div><small>避免滑鼠跑到讀稿機螢幕上找不到。停止鏡像後自動解除。</small></div>開<div class="toggle on"></div></div>
+
+        <div class="grp">輸出畫面</div>
+        <div class="card"><span class="ci"></span><div class="ct"><div>縮放方式</div><small>讀稿機螢幕解析度和來源不同時</small></div><div class="combo" style="width:200px">等比縮放（保留黑邊）</div></div>
+        <div class="card"><span class="ci"></span><div class="ct"><div>對齊位置</div><small>畫面比讀稿機小時要靠哪邊（「延展填滿」時停用）</small></div>
+          <div class="grid9"><i></i><i></i><i></i><i></i><i class="sel"></i><i></i><i></i><i></i><i></i></div>
+          <div class="pvbox"><i></i></div>
+        </div>
+
+        <div class="grp">快捷鍵</div>
+        <div class="card"><span class="ci"></span><div class="ct"><div>開始／停止鏡像</div><small>任何軟體在前景時都能使用</small></div><div class="keyrec"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd></div><span class="btn">重設</span></div>
+
+        <div class="grp">一般</div>
+        <div class="card"><span class="ci"></span><div class="ct"><div>開機時自動啟動</div></div>關<div class="toggle"></div></div>
+        <div class="card" style="color:#808080;margin-left:24px"><span class="ci" style="border-color:#a0a0a0"></span><div class="ct"><div>啟動時縮到系統匣</div><small style="color:#707070">開機後不跳出主視窗，直接在系統匣待命（需先開啟「開機時自動啟動」）</small></div>關<div class="toggle" style="border-color:#a0a0a0"></div></div>
+        <div class="grp" style="color:var(--mute)">關於 ▾（捲動到下方：版本、〔複製診斷資訊〕）</div>
+      </div>
+    </div>
+    <ul class="notes" style="max-width:640px">
+      <li>結構：分組標題＋設定卡（左圖示、標題、說明、右控制項），WPF-UI 的 CardControl／SettingsCard 或自刻 Border 都能做。</li>
+      <li>翻轉模式三張卡片附「A」字預覽，一眼看出差異。</li>
+      <li>對齊九宮格右側放小預覽：讀稿機外框（黑）＋畫面位置（灰），隨縮放／對齊即時更新。</li>
+      <li>快捷鍵欄位：點一下 →「請按下新的組合鍵…」→ 錄製；至少含 Ctrl／Alt／Win 之一。被占用時欄位下方紅字「此組合鍵已被其他程式使用，請換一組」，並保留舊設定。</li>
+      <li>「啟動時縮到系統匣」：R8 子項（PM 已決定），預設關；縮排放在「開機時自動啟動」正下方，未開啟開機啟動時停用。</li>
+      <li>「鏡像中把滑鼠限制在來源螢幕」：PM 已決定預設開，可關閉；鏡像中切換立即生效（待 Engineer 確認可行）。</li>
+    </ul>
+  </div>
+
+  <div class="frame">
+    <div class="tag"><b>W7b</b>快捷鍵錄製中／衝突</div>
+    <div class="card" style="width:420px"><span class="ci"></span><div class="ct"><div>開始／停止鏡像</div><small>任何軟體在前景時都能使用</small></div><div class="keyrec" style="border:2px solid var(--accent);color:var(--mute)">請按下新的組合鍵…</div></div>
+    <div class="card col" style="width:420px">
+      <div style="display:flex;gap:14px;align-items:center"><span class="ci"></span><div class="ct"><div>開始／停止鏡像</div><small>任何軟體在前景時都能使用</small></div><div class="keyrec" style="border-color:var(--err)"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></div></div>
+      <small style="color:var(--err);padding-left:34px">✕ 此組合鍵已被其他程式使用，請換一組。（目前仍使用 Ctrl+Alt+Shift+M）</small>
+    </div>
+
+    <div class="tag" style="margin-top:28px"><b>W8</b>Windows 通知（Toast）</div>
+    <div class="toast"><div class="app">⇋ 讀稿機鏡像</div><b>讀稿機鏡像仍在執行</b>已縮到系統匣。按 Ctrl+Alt+Shift+M 可隨時開始／停止。</div>
+    <div class="toast" style="margin-top:10px"><div class="app">⇋ 讀稿機鏡像</div><b>讀稿機螢幕已中斷連線</b>鏡像已自動停止。接回螢幕後再按開始。<div class="acts"><span>開啟主視窗</span></div></div>
+    <ul class="notes">
+      <li>「仍在執行」只在第一次關閉主視窗時出現。</li>
+      <li>不為「開始／停止」發 Toast（太吵）；系統匣圖示徽章已足夠。</li>
+    </ul>
+  </div>
+</div>
+
+</body>
+</html>

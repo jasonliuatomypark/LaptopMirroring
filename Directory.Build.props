@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    Windows SDK 投影（CsWinRT）版本：.NET 8.0.4xx SDK 預設的 10.0.22621.34 內含 WinRT.Runtime 2.0，
+    但 Vortice 3.8 的 windows10.0.22621 組件需要 WinRT.Runtime 2.1 以上，否則 WGC 路徑執行時會找不到組件（E3）。
+  -->
+  <!-- 不加條件：Directory.Build.props 載入時 TargetFramework 尚未設定；此屬性只影響 windows10.x TFM -->
+  <PropertyGroup>
+    <WindowsSdkPackageVersion>10.0.22621.57</WindowsSdkPackageVersion>
+    <!-- 產品版本（E6：發佈候選版）。所有組件共用；「關於」頁、診斷資訊、exe 檔案內容都讀這裡 -->
+    <Version>0.9.0</Version>
+    <Product>讀稿機鏡像</Product>
+  </PropertyGroup>
+</Project>
