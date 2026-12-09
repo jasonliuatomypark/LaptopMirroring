@@ -7,7 +7,11 @@
   <PropertyGroup>
     <WindowsSdkPackageVersion>10.0.22621.57</WindowsSdkPackageVersion>
     <!-- 產品版本（E6：發佈候選版）。所有組件共用；「關於」頁、診斷資訊、exe 檔案內容都讀這裡 -->
-    <Version>0.9.1</Version>
+    <Version>0.9.2</Version>
     <Product>讀稿機鏡像</Product>
+    <!-- E4.2：開發者標示（「關於」頁、診斷資訊讀 AssemblyCompany） -->
+    <Authors>SJ Jason Liu</Authors>
+    <Company>SJ Jason Liu</Company>
+    <Copyright>© 2026 SJ Jason Liu</Copyright>
   </PropertyGroup>
 </Project>

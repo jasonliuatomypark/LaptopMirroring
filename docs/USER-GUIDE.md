@@ -91,3 +91,7 @@
 **Q4. 我的筆電是 Snapdragon，要用哪一版？**
 請用 **ARM64 版**（`LaptopMirroring-arm64` 資料夾裡的 `LaptopMirroring.exe`），速度較快也較穩定。
 不確定是不是 Snapdragon？開「設定」→「系統」→「系統資訊」，看「處理器」有沒有寫 Snapdragon，或「系統類型」寫「ARM 型處理器」。
+
+---
+
+開發者：SJ Jason Liu

@@ -2,7 +2,7 @@
 
 Windows 筆電專用工具：把筆電的整個桌面畫面即時水平翻轉，輸出到讀稿機（teleprompter）螢幕。不論開啟什麼軟體都能翻轉。
 
-- 版本：0.9.1（發佈候選版）
+- 版本：0.9.2（發佈候選版）
 - 平台：Windows 10 1903 以後／Windows 11，x64 與 ARM64（Snapdragon）各有原生版本
 - 使用者文件：[docs/USER-GUIDE.md](docs/USER-GUIDE.md)、[RELEASE-NOTES.md](RELEASE-NOTES.md)
 
@@ -96,3 +96,5 @@ docs/
   reports/                   各任務報告與截圖
 publish/  release/           建置產物（不納入版本控制）
 ```
+
+開發者：SJ Jason Liu

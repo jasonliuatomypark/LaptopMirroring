@@ -783,10 +783,15 @@ public sealed class AppController : IDisposable
         if (result == Wpf.Ui.Controls.MessageBoxResult.Primary) Clipboard.SetText(text);
     }
 
+    /// <summary>E4.2：開發者名稱，來源是 Directory.Build.props 的 &lt;Company&gt;。</summary>
+    public static string Developer { get; } =
+        System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyCompanyAttribute>(typeof(AppController).Assembly)?.Company ?? "SJ Jason Liu";
+
     public string BuildDiagnostics()
     {
         var sb = new StringBuilder();
         sb.AppendLine($"讀稿機鏡像 {typeof(AppController).Assembly.GetName().Version}");
+        sb.AppendLine($"開發者: {Developer}");
         sb.AppendLine($"OS: {Environment.OSVersion}｜行程 {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture} / 系統 {System.Runtime.InteropServices.RuntimeInformation.OSArchitecture}{(System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture != System.Runtime.InteropServices.RuntimeInformation.OSArchitecture ? "（模擬執行，建議改用 ARM64 版）" : "")}");
         sb.AppendLine($"狀態: {_state} 錯誤: {_error}");
         if (!string.IsNullOrEmpty(_errorDetail)) sb.AppendLine($"錯誤細節: {_errorDetail}");

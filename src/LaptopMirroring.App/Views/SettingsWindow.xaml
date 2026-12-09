@@ -349,6 +349,7 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="讀稿機鏡像" FontSize="14" />
                             <TextBlock x:Name="VersionText" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="DeveloperText" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                         <ui:Button Grid.Column="2" Content="複製診斷資訊" Icon="{ui:SymbolIcon Copy24}" Click="CopyDiagnostics_Click" />
                     </Grid>

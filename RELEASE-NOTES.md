@@ -1,4 +1,4 @@
-# 讀稿機鏡像 0.9.1 發佈說明
+# 讀稿機鏡像 0.9.2 發佈說明
 
 這是第一個發佈候選版。把筆電畫面左右翻轉後送到讀稿機，講者從讀稿機玻璃上看到的就是正的字。不論你開什麼軟體，都可以翻轉。
 
@@ -6,12 +6,16 @@
 
 | 你的筆電 | 下載 |
 |---|---|
-| 一般 Intel／AMD 處理器 | `LaptopMirroring-0.9.1-x64.zip` |
-| Snapdragon（ARM）處理器 | `LaptopMirroring-0.9.1-arm64.zip` |
+| 一般 Intel／AMD 處理器 | `LaptopMirroring-0.9.2-x64.zip` |
+| Snapdragon（ARM）處理器 | `LaptopMirroring-0.9.2-arm64.zip` |
 
 不確定的話：按 Win + Pause（或「設定 → 系統 → 系統資訊」），看「系統類型」。寫「ARM 型處理器」就選 arm64。
 
 解壓縮後，直接執行 `LaptopMirroring.exe`，不需要安裝。使用方式請看 `docs/USER-GUIDE.md`。
+
+## 0.9.2 更新
+
+- 「關於」頁、診斷資訊與程式檔案內容加上開發者標示。
 
 ## 0.9.1 更新
 
@@ -44,3 +48,7 @@
 ## 回報問題
 
 請打開設定頁，按〔複製診斷資訊〕，把內容貼給我們，並說明當時在做什麼。
+
+---
+
+開發者：SJ Jason Liu

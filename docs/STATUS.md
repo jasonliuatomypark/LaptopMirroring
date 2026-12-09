@@ -12,6 +12,7 @@
 | U1 | 實機驗收：docs/UAT.md（A–E 共 22 項） | 使用者 | 🔄 進行中（v0.9.0 PPT 放映未翻轉 → v0.9.1 修正，使用者本機實測 PPT 正常） |
 | E4.1 | PowerPoint 放映自動原地翻轉（設定開關，預設開） | Engineer | ✅ 完成（v0.9.1，使用者實測通過） |
 | D4.1 | 自動原地翻轉文案＋使用說明更新 | Designer | ✅ 完成 |
+| E4.2 | 加上開發者標示（SJ Jason Liu） | Engineer | ✅ 完成（v0.9.2） |
 | E3 | Windows.Graphics.Capture 備案（混合顯卡）＋自動切換 | Engineer | ✅ 完成（ADR 0003 採用）|
 | E3.1 | ARM64 原生版本 + 實機 log 延遲分析 | Engineer | ✅ 完成 |
 | D3 | E2 實作畫面視覺走查 + spec 同步 | Designer | ✅ 完成（必修 3、建議 6）|

@@ -19,6 +19,7 @@ public partial class SettingsWindow : FluentWindow
         TitleBarIcon.Apply(TitleIcon, this);
         _app = app;
         VersionText.Text = $"版本 {typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3)}";
+        DeveloperText.Text = $"開發者：{AppController.Developer}";
         Refresh();
         Closed += (_, _) => { if (_recording) CancelRecording(); };
     }
