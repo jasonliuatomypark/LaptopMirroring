@@ -41,7 +41,7 @@ public static class StatusPresenter
             AppState.Mirroring when detail == MirrorDetail.SlideShowOnOutput => new("讀稿機上看不到投影片",
                 "PowerPoint 把投影片放映到讀稿機，但讀稿機現在顯示的是筆電畫面。", StatusTone.Warning),
             AppState.Mirroring when detail == MirrorDetail.InPlace => new("鏡像中 · 投影片",
-                "正在翻轉讀稿機上的投影片。" + "\n" + "放映結束後會自動恢復翻轉筆電畫面。", StatusTone.Success),
+                "讀稿機正在顯示翻轉後的投影片。" + "\n" + "放映結束後會自動恢復翻轉筆電畫面。", StatusTone.Success),
             // E4：游標限制生效時加一行（spec §4 W3）
             AppState.Mirroring => new("鏡像中",
                 $"{FlipModeText.Short(flip)}翻轉 → {outputShortName}" + (cursorConfinedTo is null ? "" : $"\n滑鼠已限制在{cursorConfinedTo}"),

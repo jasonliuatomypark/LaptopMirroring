@@ -7,7 +7,7 @@
   <PropertyGroup>
     <WindowsSdkPackageVersion>10.0.22621.57</WindowsSdkPackageVersion>
     <!-- 產品版本（E6：發佈候選版）。所有組件共用；「關於」頁、診斷資訊、exe 檔案內容都讀這裡 -->
-    <Version>0.9.0</Version>
+    <Version>0.9.1</Version>
     <Product>讀稿機鏡像</Product>
   </PropertyGroup>
 </Project>

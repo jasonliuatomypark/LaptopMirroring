@@ -22,6 +22,9 @@ public sealed class AppSettings
     /// <summary>E4 / R10：鏡像中把游標限制在來源螢幕（spec：預設開）。</summary>
     public bool ConfineCursor { get; set; } = true;
 
+    /// <summary>E4.1：PowerPoint 放映跑到讀稿機時自動翻轉投影片（原地翻轉，預設開）。</summary>
+    public bool AutoFlipSlideShow { get; set; } = true;
+
     /// <summary>R9 縮放方式（預設等比縮放）。</summary>
     public ScaleMode Scale { get; set; } = ScaleMode.Fit;
 

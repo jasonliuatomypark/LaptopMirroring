@@ -1,0 +1,5 @@
+﻿"Run","Pacing","ExitCode","Fps","Coalesced","Avg","P50","P95","Max","Decoded","Failed","Valid","Error"
+"pacing-1","True","0","0","0","NaN","NaN","NaN","NaN","0","61","False",
+"no-pacing-1","False","0","0.1","0","NaN","NaN","NaN","NaN","0","61","False",
+"pacing-2","True","0","0.1","0","NaN","NaN","NaN","NaN","0","61","False",
+"no-pacing-2","False","0","0","0","NaN","NaN","NaN","NaN","0","61","False",

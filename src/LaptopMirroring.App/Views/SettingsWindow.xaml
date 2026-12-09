@@ -169,6 +169,27 @@
                     </Grid>
                 </Border>
 
+                <!-- E4.1：PowerPoint 放映時自動翻轉投影片（預設開） -->
+                <Border x:Name="AutoFlipCard" Style="{StaticResource SettingsCard}" Margin="0,4,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Symbol="SlideMultiple24" FontSize="20" Margin="0,0,12,0" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="PowerPoint 放映時自動翻轉投影片" FontSize="14" />
+                            <TextBlock x:Name="AutoFlipHint" Text="放映跑到讀稿機上時，自動改成翻轉投影片；放映結束後恢復。" FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <ui:ToggleSwitch x:Name="AutoFlipSlideShowSwitch" Grid.Column="2" VerticalAlignment="Center" Margin="12,0,0,0"
+                                         OnContent="開啟" OffContent="關閉"
+                                         Checked="AutoFlipSlideShow_Changed" Unchecked="AutoFlipSlideShow_Changed"
+                                         AutomationProperties.Name="PowerPoint 放映時自動翻轉投影片" />
+                    </Grid>
+                </Border>
+
                 <!-- 輸出畫面（R9，spec §5.3 W7） -->
                 <TextBlock Text="輸出畫面" Style="{StaticResource GroupTitle}" />
                 <Border Style="{StaticResource SettingsCard}">

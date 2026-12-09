@@ -81,4 +81,40 @@ public class TopologyAndSlideShowTests
         Assert.Equal(SlideShowAdvice.InPlaceEnded, SlideShowDetector.Evaluate([], Out, inPlace: true));
         Assert.Equal(SlideShowAdvice.InPlaceEnded, SlideShowDetector.Evaluate([Show(@"\.\DISPLAY1")], Out, inPlace: true));
     }
+
+    // ---- E4.1：自動原地翻轉 ----
+
+    [Theory]
+    [InlineData(true, true, SlideShowAction.AutoInPlace)]  // 預設：設定開＋排除擷取 → 自動翻轉，不跳對話框
+    [InlineData(false, true, SlideShowAction.Prompt)]      // 設定關 → 維持提示（方法 A/B）
+    [InlineData(true, false, SlideShowAction.Prompt)]      // 不支援排除擷取 → 不自動切換（避免鏡中鏡）
+    [InlineData(false, false, SlideShowAction.Prompt)]
+    public void Decide_SlideShowOnOutput(bool auto, bool excluded, SlideShowAction expected)
+        => Assert.Equal(expected, SlideShowDetector.Decide(SlideShowAdvice.OnOutput, auto, excluded));
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Decide_InPlaceEnded_AlwaysRestores(bool auto, bool excluded)
+        => Assert.Equal(SlideShowAction.RestoreNormal, SlideShowDetector.Decide(SlideShowAdvice.InPlaceEnded, auto, excluded));
+
+    [Fact]
+    public void Decide_NoSlideShow_DoesNothing()
+        => Assert.Equal(SlideShowAction.None, SlideShowDetector.Decide(SlideShowAdvice.None, true, true));
+
+    [Fact]
+    public void AutoFlip_FullCycle()
+    {
+        // 放映出現在讀稿機 → 自動原地翻轉 → 放映中不動作 → 結束放映 → 恢復
+        var a1 = SlideShowDetector.Evaluate([Show(Out)], Out, inPlace: false);
+        Assert.Equal(SlideShowAction.AutoInPlace, SlideShowDetector.Decide(a1, true, true));
+        var a2 = SlideShowDetector.Evaluate([Show(Out)], Out, inPlace: true);
+        Assert.Equal(SlideShowAction.None, SlideShowDetector.Decide(a2, true, true));
+        var a3 = SlideShowDetector.Evaluate([], Out, inPlace: true);
+        Assert.Equal(SlideShowAction.RestoreNormal, SlideShowDetector.Decide(a3, true, true));
+    }
+
+    [Fact]
+    public void AutoFlipSlideShow_DefaultsOn()
+        => Assert.True(new LaptopMirroring.Core.Settings.AppSettings().AutoFlipSlideShow);
 }

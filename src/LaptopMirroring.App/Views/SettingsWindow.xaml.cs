@@ -32,6 +32,10 @@ public partial class SettingsWindow : FluentWindow
         FlipV.IsChecked = flip == FlipMode.Vertical;
         FlipHV.IsChecked = flip == FlipMode.Both;
         ConfineCursorSwitch.IsChecked = _app.Settings.ConfineCursor;
+        AutoFlipSlideShowSwitch.IsChecked = _app.Settings.AutoFlipSlideShow;
+        UpdateAutoFlipCard();
+        _app.InPlaceSupportChanged += UpdateAutoFlipCard;
+        Closed += (_, _) => _app.InPlaceSupportChanged -= UpdateAutoFlipCard;
         ScaleCombo.SelectedItem = ScaleCombo.Items.Cast<ComboBoxItem>().First(i => (string)i.Tag == _app.Settings.Scale.ToString());
         foreach (var rb in AlignGrid.Children.OfType<RadioButton>())
             rb.IsChecked = (string)rb.Tag == _app.Settings.Align.ToString();
@@ -120,6 +124,22 @@ public partial class SettingsWindow : FluentWindow
         bool on = AutoStartSwitch.IsChecked == true;
         StartMinimizedSwitch.IsEnabled = on;
         StartMinimizedText.Opacity = on ? 1 : 0.5;
+    }
+
+    /// <summary>D4.1：不支援排除擷取時卡片停用、說明改寫。</summary>
+    private void UpdateAutoFlipCard()
+    {
+        bool ok = _app.InPlaceSupported;
+        AutoFlipCard.IsEnabled = ok;
+        AutoFlipCard.Opacity = ok ? 1 : 0.6;
+        AutoFlipHint.Text = ok ? "放映跑到讀稿機上時，自動改成翻轉投影片；放映結束後恢復。"
+                               : "這台電腦的 Windows 版本不支援，請在 PowerPoint 把放映換到筆電。";
+    }
+
+    private void AutoFlipSlideShow_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _app.SetAutoFlipSlideShow(AutoFlipSlideShowSwitch.IsChecked == true);
     }
 
     private void ConfineCursor_Changed(object sender, RoutedEventArgs e)

@@ -95,6 +95,7 @@ public sealed class AppController : IDisposable
             case "pptdialog" or "pptdialog-na":
                 _state = AppState.Mirroring; _slideShowOnOutput = true;
                 _lastExcludedFromCapture = SimulateUi == "pptdialog";
+                _vm.UpdateInPlaceSupported(_lastExcludedFromCapture);
                 _main.Dispatcher.BeginInvoke(ShowSlideShowHelp, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
                 break;
             case "inplace":
@@ -314,6 +315,7 @@ public sealed class AppController : IDisposable
         _errorDetail = "";
         _stats = null;
         SaveSelection(); // 按下開始 = 使用者確認了這組來源／輸出，記住它（R8）
+        AutoInPlaceAtStart();
         _sessionSource = _inPlace ? _output.Info.Identity : _source.Info.Identity;
         _sessionOutput = _output.Info.Identity;
         _sessionOutputBounds = _output.Info.Bounds;
@@ -339,6 +341,8 @@ public sealed class AppController : IDisposable
         _lastCaptureInfo = $"{_session?.BackendName} on {_session?.AdapterName}｜{_session?.CaptureReason}｜排除擷取={_session?.ExcludedFromCapture}";
         AppLog.Info($"鏡像中：{_lastCaptureInfo}");
         _lastExcludedFromCapture = _session?.ExcludedFromCapture ?? true;
+        _vm.UpdateInPlaceSupported(_lastExcludedFromCapture);
+        InPlaceSupportChanged?.Invoke();
         if (_inPlace && !_lastExcludedFromCapture)
         {
             // 沒有排除擷取就原地翻轉會變成鏡中鏡 → 退回一般模式
@@ -495,6 +499,17 @@ public sealed class AppController : IDisposable
                 AppLog.Info($"開機自動啟動：已修正為 {_autoStart.ReadCommand()}");
         }
         catch (Exception ex) { AppLog.Info($"檢查開機自動啟動失敗：{ex.Message}"); }
+    }
+
+    /// <summary>可以原地翻轉（輸出視窗可排除擷取）。開始鏡像前假設支援，第一張畫面後才確定。</summary>
+    public bool InPlaceSupported => _lastExcludedFromCapture;
+    public event Action? InPlaceSupportChanged;
+
+    public void SetAutoFlipSlideShow(bool on)
+    {
+        Settings.AutoFlipSlideShow = on;
+        Save();
+        AppLog.Info($"設定：PowerPoint 放映時自動翻轉投影片 = {on}");
     }
 
     public void SetConfineCursor(bool on)
@@ -662,20 +677,30 @@ public sealed class AppController : IDisposable
         try { shows = SlideShowDetector.Find(); }
         catch (Exception ex) { AppLog.Info($"偵測放映失敗：{ex.Message}"); return; }
 
-        switch (SlideShowDetector.Evaluate(shows, _output.Info.GdiName, _inPlace))
+        var advice = SlideShowDetector.Evaluate(shows, _output.Info.GdiName, _inPlace);
+        switch (SlideShowDetector.Decide(advice, Settings.AutoFlipSlideShow, _lastExcludedFromCapture))
         {
-            case SlideShowAdvice.OnOutput:
+            case SlideShowAction.AutoInPlace:
+                var auto = shows.First(w => string.Equals(w.MonitorGdiName, _output.Info.GdiName, StringComparison.OrdinalIgnoreCase));
+                AppLog.Info($"PowerPoint 放映出現在讀稿機螢幕 {auto.MonitorGdiName} → 自動原地翻轉");
+                _inPlace = true;
+                _slideShowOnOutput = false;
+                StopMirror(); StartMirror();
+                NotifyAutoInPlace(auto.Handle);
+                break;
+            case SlideShowAction.Prompt:
                 var show = shows.First(w => string.Equals(w.MonitorGdiName, _output.Info.GdiName, StringComparison.OrdinalIgnoreCase));
                 if (!_slideShowOnOutput) { _slideShowOnOutput = true; UpdateViews(); }
                 if (_slideShowNotified != show.Handle)
                 {
                     _slideShowNotified = show.Handle;
                     AppLog.Info($"PowerPoint 放映出現在讀稿機螢幕 {show.MonitorGdiName}");
-                    _tray.Notify("讀稿機上看不到投影片", "PowerPoint 放映在讀稿機上。點這裡用一鍵翻轉投影片。", warning: true,
+                    _tray.Notify("讀稿機上看不到投影片",
+                        _lastExcludedFromCapture ? "PowerPoint 放映在讀稿機上。點這裡用一鍵翻轉投影片。" : "PowerPoint 放映在讀稿機上。點這裡看處理方式。", warning: true,
                         onClick: () => { ShowMainWindow(); ShowSlideShowHelp(); });
                 }
                 break;
-            case SlideShowAdvice.InPlaceEnded:
+            case SlideShowAction.RestoreNormal:
                 AppLog.Info("放映已離開讀稿機 → 恢復翻轉筆電畫面");
                 _inPlace = false;
                 StopMirror(); StartMirror();
@@ -685,6 +710,29 @@ public sealed class AppController : IDisposable
                 if (_slideShowOnOutput) { _slideShowOnOutput = false; UpdateViews(); } // 放映離開讀稿機（或改用方法 B）→ 回到 W3
                 break;
         }
+    }
+
+    /// <summary>D4.1：自動原地翻轉的系統匣通知，同一場放映（同一個視窗）只通知一次。</summary>
+    private void NotifyAutoInPlace(IntPtr show)
+    {
+        if (_slideShowNotified == show) return;
+        _slideShowNotified = show;
+        _tray.Notify("已自動翻轉投影片", "讀稿機現在顯示翻轉後的投影片。放映結束後會自動恢復。", onClick: ShowMainWindow);
+    }
+
+    /// <summary>D4.1 第 5 點：開始鏡像時放映已經在讀稿機上 → 直接進原地翻轉，不經過 W3b。</summary>
+    private void AutoInPlaceAtStart()
+    {
+        if (_inPlace || _output == null || !Settings.AutoFlipSlideShow || !_lastExcludedFromCapture) return;
+        try
+        {
+            var show = SlideShowDetector.Find().FirstOrDefault(w => string.Equals(w.MonitorGdiName, _output.Info.GdiName, StringComparison.OrdinalIgnoreCase));
+            if (show == null) return;
+            AppLog.Info($"開始鏡像時 PowerPoint 放映已在讀稿機 {show.MonitorGdiName} → 自動原地翻轉");
+            _inPlace = true;
+            NotifyAutoInPlace(show.Handle);
+        }
+        catch (Exception ex) { AppLog.Info($"偵測放映失敗：{ex.Message}"); }
     }
 
     /// <summary>W3b 狀態卡〔其他方法〕／放映通知點擊：D-PPT 對話框（spec v0.4 §5.6）。</summary>
@@ -747,6 +795,7 @@ public sealed class AppController : IDisposable
         sb.AppendLine($"同步顯示: {(_cloned ? DisplayTopology.CloneDescription(_displays) : "否")}");
         sb.AppendLine($"輸出畫面: {ScaleModeText.Long(Settings.Scale)}｜對齊 {Settings.Align}");
         sb.AppendLine($"開機自動啟動: {(IsAutoStartEnabled ? $"開（{_autoStart.ReadCommand()}）" : "關")}｜縮到系統匣 {(Settings.StartMinimized ? "開" : "關")}");
+        sb.AppendLine($"PowerPoint 放映: 自動翻轉{(Settings.AutoFlipSlideShow ? "開" : "關")}｜排除擷取={_lastExcludedFromCapture}");
         sb.AppendLine($"游標限制: 設定{(Settings.ConfineCursor ? "開" : "關")}｜{(_cursor.Target is { } ct ? $"已套用 {ct}，重新套用 {_cursor.ReapplyCount} 次，前景監看{(_foregroundWatch?.IsActive == true ? "有效" : "無效")}" : "未套用")}");
         sb.AppendLine($"擷取方式設定: {CapturePreference}");
         if (_lastCaptureInfo != null) sb.AppendLine($"擷取來源: {_lastCaptureInfo}");

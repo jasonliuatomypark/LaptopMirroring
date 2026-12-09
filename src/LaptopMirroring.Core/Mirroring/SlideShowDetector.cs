@@ -65,4 +65,26 @@ public static class SlideShowDetector
         if (inPlace) return onOutput ? SlideShowAdvice.None : SlideShowAdvice.InPlaceEnded;
         return onOutput ? SlideShowAdvice.OnOutput : SlideShowAdvice.None;
     }
+
+    /// <summary>
+    /// E4.1（PM 決定）：放映出現在讀稿機時要怎麼處理。
+    /// 設定開啟且輸出視窗排除擷取（WDA_EXCLUDEFROMCAPTURE）→ 自動原地翻轉；否則維持提示（方法 A/B）。
+    /// </summary>
+    public static SlideShowAction Decide(SlideShowAdvice advice, bool autoFlipEnabled, bool excludedFromCapture) => advice switch
+    {
+        SlideShowAdvice.OnOutput => autoFlipEnabled && excludedFromCapture ? SlideShowAction.AutoInPlace : SlideShowAction.Prompt,
+        SlideShowAdvice.InPlaceEnded => SlideShowAction.RestoreNormal,
+        _ => SlideShowAction.None,
+    };
+}
+
+public enum SlideShowAction
+{
+    None,
+    /// <summary>自動切換成原地翻轉（不跳對話框）。</summary>
+    AutoInPlace,
+    /// <summary>提示使用者（系統匣通知＋W3b 狀態卡、方法 A/B）。</summary>
+    Prompt,
+    /// <summary>原地翻轉中放映結束或離開讀稿機 → 恢復翻轉筆電畫面。</summary>
+    RestoreNormal,
 }

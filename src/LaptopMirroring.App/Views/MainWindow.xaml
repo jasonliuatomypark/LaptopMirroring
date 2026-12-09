@@ -201,6 +201,7 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0"
                                             Visibility="{Binding ShowSlideShowButtons, Converter={StaticResource BoolToVis}}">
                                     <ui:Button Height="32" Margin="0,0,6,0" Padding="8,0" Appearance="Primary" AutomationProperties.Name="翻轉讀稿機上的投影片"
+                                               Visibility="{Binding InPlaceSupported, Converter={StaticResource BoolToVis}}"
                                                Command="{Binding FlipSlidesInPlaceCommand}">
                                         <StackPanel Orientation="Horizontal">
                                             <ui:SymbolIcon Symbol="FlipHorizontal20" FontSize="16" Margin="0,0,6,0" VerticalAlignment="Center" />

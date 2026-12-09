@@ -49,6 +49,15 @@ public sealed class MainViewModel : ObservableObject
     public bool ShowSlideShowButtons => State == AppState.Mirroring && Detail == MirrorDetail.SlideShowOnOutput;
     public bool IsInPlace => State == AppState.Mirroring && Detail == MirrorDetail.InPlace;
 
+    private bool _inPlaceSupported = true;
+    /// <summary>D4.1：輸出視窗可排除擷取（可原地翻轉）。不支援時 W3b 只有〔其他方法〕。</summary>
+    public bool InPlaceSupported
+    {
+        get => _inPlaceSupported;
+        private set => Set(ref _inPlaceSupported, value);
+    }
+    public void UpdateInPlaceSupported(bool supported) => InPlaceSupported = supported;
+
     // ---- E3.2 ----
     private bool _isCloned;
     /// <summary>同步顯示中（且沒有可用的讀稿機）：狀態卡顯示「切換成延伸」。</summary>

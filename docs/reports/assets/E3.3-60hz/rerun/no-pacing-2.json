@@ -1,0 +1,23 @@
+{
+  "preference": "Dda",
+  "backend": "Desktop Duplication",
+  "adapter": "NVIDIA GeForce RTX 4070 Ti SUPER",
+  "reason": "依參數 --capture dda 強制使用 Desktop Duplication",
+  "source": "\\\\.\\DISPLAY1",
+  "target": "\\\\.\\DISPLAY2",
+  "seconds": 10,
+  "error": null,
+  "fpsAvg": 0,
+  "fpsMin": 0,
+  "latencySamples": 0,
+  "latencyAvgMs": "NaN",
+  "latencyP50Ms": "NaN",
+  "latencyP95Ms": "NaN",
+  "latencyMaxMs": "NaN",
+  "pacing": false,
+  "paceHz": 0,
+  "coalescedPerSecAvg": 0,
+  "latencyDefinition": "刺激視窗繪製（時間碼）→ 讀稿機螢幕 vblank（DXGI GetFrameStatistics）",
+  "timecodeDecoded": 0,
+  "timecodeFailed": 61
+}

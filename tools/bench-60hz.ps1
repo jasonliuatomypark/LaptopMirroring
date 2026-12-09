@@ -54,7 +54,8 @@ for ($r = 1; $r -le $Rounds; $r++) {
       Fps = $j.fpsAvg; Coalesced = $j.coalescedPerSecAvg
       Avg = $j.latencyAvgMs; P50 = $j.latencyP50Ms; P95 = $j.latencyP95Ms; Max = $j.latencyMaxMs
       Decoded = $j.timecodeDecoded; Failed = $j.timecodeFailed
-      Valid = ($p.ExitCode -eq 0 -and $j.timecodeDecoded -gt 0 -and $j.timecodeFailed -eq 0)
+      # 時間碼解碼成功率 ≥ 99% 且送出 fps > 30 才算有效（偶爾 1 張撕裂解不出來不影響延遲統計）
+      Valid = ($p.ExitCode -eq 0 -and $j.timecodeDecoded -gt 0 -and $j.timecodeDecoded -ge 0.99 * ($j.timecodeDecoded + $j.timecodeFailed) -and $j.fpsAvg -gt 30)
       Error = $j.error
     }
     Start-Sleep 2
@@ -66,11 +67,11 @@ $rows | Export-Csv (Join-Path $Out "summary.csv") -NoTypeInformation -Encoding U
 "| 次 | 節流 | 送出 fps | 每秒合併 | 延遲 平均 | p50 | p95 | 最大 | 時間碼 | 有效 |"
 "|---|---|---|---|---|---|---|---|---|---|"
 foreach ($x in $rows) {
-  "| $($x.Run) | $(if ($x.Pacing) {'開'} else {'關'}) | $($x.Fps) | $($x.Coalesced) | $($x.Avg) ms | $($x.P50) | $($x.P95) | $($x.Max) | $($x.Decoded)/$($x.Decoded + $x.Failed) | $(if ($x.Valid) {'✔'} else {'無效'}) |"
+  "| $($x.Run) | $(if ($x.Pacing) {'開'} else {'關'}) | $($x.Fps) | $($x.Coalesced) | $($x.Avg) ms | $($x.P50) | $($x.P95) | $($x.Max) | $($x.Decoded)/$($x.Decoded + $x.Failed) | $(if ($x.Valid) {'有效'} else {'無效'}) |"
 }
 $ok = $rows | Where-Object Valid
 foreach ($pac in $true, $false) {
   $g = $ok | Where-Object { $_.Pacing -eq $pac }
   if ($g) { "節流$(if ($pac) {'開'} else {'關'})：有效 $(@($g).Count) 次，平均延遲 $([math]::Round(($g | Measure-Object Avg -Average).Average, 2)) ms，p95 平均 $([math]::Round(($g | Measure-Object P95 -Average).Average, 2)) ms" }
 }
-if (@($ok).Count -lt $rows.Count) { Write-Warning "有 $($rows.Count - @($ok).Count) 次無效（桌面沒更新或出錯），請確認螢幕開著、沒有人操作後重跑。" }
+if (@($ok).Count -lt $rows.Count) { Write-Warning "有 $($rows.Count - @($ok).Count) 次無效（桌面沒更新或出錯）。常見原因是電腦無人操作後自動鎖定：請確認量測期間不會自動鎖定、螢幕開著，再重跑。" }
